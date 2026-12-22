@@ -1,0 +1,8 @@
+name = "weather-api-worker"
+main = "index.ts"
+compatibility_date = "2026-12-01"
+
+# No secrets here. Use `wrangler secret put` for API keys and tokens.
+
+[observability]
+enabled = true

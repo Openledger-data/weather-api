@@ -1,0 +1,29 @@
+# Monthly budget lines (plan §5.2). Hard cap: $20/month.
+# Revenue is not auto-reinvested above the cap without owner approval.
+currency: USD
+monthly_cap: 20.00
+lines:
+  privacy_plus:
+    amount: 5.00
+    starts: M0
+    note: "Privacy.com Plus; UNVERIFIED whether the free tier suffices - downgrade if it does"
+  esim:
+    amount: 5.00
+    starts: M0
+    note: "Tello eSIM, cheapest plan with SMS"
+  domain:
+    amount: 1.00
+    starts: M1
+    note: "~$12/yr amortized, paid once a year"
+  workers_paid:
+    amount: 0
+    starts: "after first revenue"
+    note: "$5.00/mo once enabled; stay within free limits until revenue"
+  reserve:
+    amount: 9.00
+    starts: "-"
+    note: "Unallocated remainder; spending it needs owner approval"
+optional_not_budgeted:
+  twilio_telnyx:
+    amount: 1.10
+    note: "Only if the eSIM bridge does not cover a vendor; + per-SMS"

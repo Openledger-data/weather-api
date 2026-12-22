@@ -1,0 +1,31 @@
+name: etl
+
+on:
+  # TODO: enable after golden files are captured and owner-approved (plan §3.3 gate 4).
+  # cron: 0 6 * * *
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  etl:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install deps
+        run: python -m pip install --disable-pip-version-check pyyaml
+      - name: Fetch
+        run: python etl/fetch.py
+      - name: Transform
+        run: python etl/transform.py
+      - name: Validate (6 gates)
+        run: |
+          RAW=$(ls -1 data/raw/ghcn_daily_*.json | sort | tail -n1)
+          python etl/validate.py --raw "$RAW" --normalized data/normalized/normalized.jsonl
+      - name: Publish snapshot
+        run: python etl/publish.py
+      # TODO: upload/commit the snapshot, Healthchecks ping on success, open an issue on failure.

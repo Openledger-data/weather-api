@@ -1,0 +1,42 @@
+id: noaa-ghcn
+name: NOAA GHCN-Daily (Global Historical Climatology Network daily)
+provider: NOAA National Centers for Environmental Information (NCEI)
+license_status: PENDING-PRIMARY-QUOTE
+attribution: "NOAA National Centers for Environmental Information"
+disclaimer: "Not affiliated with any government agency."
+endpoints:
+  api:
+    url: https://www.ncei.noaa.gov/access/search/data-access/daily-summary.json
+    docs: https://www.ncei.noaa.gov/support/access-data-service-api
+    access_url: https://www.ncei.noaa.gov/access/services/data/v1
+    query:
+      dataset: daily-summaries
+      dataTypes: TMAX,TMIN,PRCP
+      units: standard
+      format: json
+  bulk:
+    url: https://www.ncei.noaa.gov/pub/data/ghcn/daily/
+cadence: daily
+rate_limits:
+  requests_per_second: 1
+  strategy: etag_cache
+  on_403_429: stop_source
+user_agent: "openledger-data-weather-api/0.1 (data@openledgerdata.com)"
+default_station: USW00094728
+schema:
+  raw_required_columns: [STATION, DATE, TMAX, TMIN, PRCP]
+  raw_nullable_columns: [TMAX, TMIN, PRCP]
+  raw_type_patterns:
+    STATION: "[A-Z0-9]{6,11}"
+    DATE: "\\d{4}-\\d{2}-\\d{2}"
+    TMAX: "-?\\d+"
+    TMIN: "-?\\d+"
+    PRCP: "\\d+"
+normalized_columns:
+  tmax_c: {min: -60.0, max: 60.0, max_null_ratio: 0.05}
+  tmin_c: {min: -80.0, max: 50.0, max_null_ratio: 0.05}
+  prcp_mm: {min: 0.0, max: 1500.0, max_null_ratio: 0.05}
+gates:
+  volume_tolerance: [0.8, 1.2]
+  freshness_max_lag_days: 7
+  diff_budget_rows: 90000
