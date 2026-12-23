@@ -17,9 +17,12 @@ license quote, runner test, and golden files.
 
 ## Status
 
-Scaffold only. Source license status: **PENDING-PRIMARY-QUOTE**; golden files
-and the runner test are pending owner approval. Do not serve public traffic
-until both are complete.
+Scaffold only. Source license status: **PENDING-OWNER-APPROVAL** (quote captured
+2026-12-23, see `sources/noaa-ghcn/LICENSE_QUOTE.md`); golden files are pending
+owner approval. The runner test passed on 2026-12-23 (see
+`sources/noaa-ghcn/RUNNER_TEST.md`); gates 1-schema, 3-freshness and 4-golden
+still fail. Do not serve public traffic until license approval and golden files
+are complete.
 
 ## Layout
 

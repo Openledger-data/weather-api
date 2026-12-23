@@ -1,7 +1,8 @@
 id: noaa-ghcn
 name: NOAA GHCN-Daily (Global Historical Climatology Network daily)
 provider: NOAA National Centers for Environmental Information (NCEI)
-license_status: PENDING-PRIMARY-QUOTE
+license_status: PENDING-OWNER-APPROVAL
+# Quote captured 2026-12-23 at NOAA level only; no NCEI-specific terms page found. See LICENSE_QUOTE.md.
 attribution: "NOAA National Centers for Environmental Information"
 disclaimer: "Not affiliated with any government agency."
 endpoints:
