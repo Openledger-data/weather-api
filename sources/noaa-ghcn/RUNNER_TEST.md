@@ -1,7 +1,7 @@
 # Runner test — NOAA GHCN-Daily
 
 Status: **FETCH PROVEN from a GitHub-hosted runner** (2026-12-23, run 51386080006: HTTP 200 from the
-upstream NCEI agency URL, 15 rows). A source is accepted only after a fetch succeeds from a GitHub
+upstream NCEI agency URL, 15 rows; repeated on `main` the same day, run 51392286940, same result). A source is accepted only after a fetch succeeds from a GitHub
 Actions runner (plan §2.3 rule 2, §12.5 #8: test the upstream agency URL, not a data.gov catalog
 page). No 403/429 and no cloud-IP block, so the bulk download endpoint in `source.yaml` was not
 needed. The ETL job as a whole is still red: gates 1-schema, 3-freshness and 4-golden fail.
@@ -11,6 +11,7 @@ needed. The ETL job as a whole is still red: gates 1-schema, 3-freshness and 4-g
 | Date (UTC) | Run ID | Endpoint | HTTP | Rows | Notes |
 |---|---|---|---|---|---|
 | 2026-12-23 | [51386080006](https://github.com/claritysources/weather-api/actions/runs/51386080006) (`workflow_dispatch`, ref `u8-runner-test`, head `c6fba56`) | `https://www.ncei.noaa.gov/access/services/data/v1` (`dataset=daily-summaries`, station `USW00094728`, 2026-11-22 to 2026-12-22, `TMAX,TMIN,PRCP`, `units=standard`, `format=json`) | 200 | 15 | GitHub-hosted runner `GitHub Actions 1000000000`, image ubuntu-26.04, Python 3.12. Fetch step: success. Job conclusion: failure (gates below). |
+| 2026-12-23 | [51392286940](https://github.com/claritysources/weather-api/actions/runs/51392286940) (`workflow_dispatch`, ref `main`, head `c6b9746`) | `https://www.ncei.noaa.gov/access/services/data/v1` (`dataset=daily-summaries`, station `USW00094728`, 2026-11-22 to 2026-12-22, `TMAX,TMIN,PRCP`, `units=standard`, `format=json`) | 200 | 15 | GitHub-hosted runner `GitHub Actions 1000000001`, image ubuntu-26.04, Python 3.12.16. Fetch step: success. Job conclusion: failure (same gate lines as the branch run above). Main-ref re-run after `u8-runner-test` was landed on `main` by fast-forward push (17:17Z). |
 
 ### Log lines (verbatim)
 
@@ -44,4 +45,5 @@ PASS 6-diff-budget
 - [ ] Fix 1-schema (PRCP type pattern) and resolve 3-freshness (source lag or threshold) before the
   seven-green milestone.
 - [ ] Owner approves golden files (gate 4).
-- [ ] Re-run on `main` once this branch is merged.
+- [x] Re-run on `main`: done 2026-12-23, run 51392286940 at head `c6b9746` (branch landed on `main` by
+  fast-forward push).
