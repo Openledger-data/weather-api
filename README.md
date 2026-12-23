@@ -1,6 +1,6 @@
-# openledger-data/weather-api
+# claritysources/weather-api
 
-Open data APIs by OpenLedger. NOAA GHCN-Daily is the first dataset: daily
+Open weather-data API by [Clarity Sources](https://claritysources.com). NOAA GHCN-Daily is the first dataset: daily
 TMAX / TMIN / PRCP per weather station, fetched from the NCEI Access API,
 validated by six CI-enforced gates, and served from versioned snapshots.
 

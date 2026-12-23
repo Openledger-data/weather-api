@@ -16,7 +16,7 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-USER_AGENT = "openledger-data-weather-api/0.1 (data@openledgerdata.com)"
+USER_AGENT = "claritysources-weather-api/0.1 (+https://claritysources.com; data@claritysources.com)"
 ENDPOINT = "https://www.ncei.noaa.gov/access/services/data/v1"
 DATA_TYPES = "TMAX,TMIN,PRCP"
 MIN_INTERVAL_S = 1.0  # plan §12.5 #8: <=1 req/s
@@ -72,6 +72,7 @@ def fetch(url: str, cache_path: Path, min_interval: float = MIN_INTERVAL_S) -> l
         except (urllib.error.URLError, TimeoutError) as exc:
             print(f"WARN network error: {exc}", file=sys.stderr)
             status, body, etag = 0, b"", None
+        print(f"HTTP {status} {url}")
         if status == 200:
             CACHE_DIR.mkdir(parents=True, exist_ok=True)
             cache_path.write_text(json.dumps({"etag": etag, "body": body.decode()}))

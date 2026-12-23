@@ -21,7 +21,7 @@ rate_limits:
   requests_per_second: 1
   strategy: etag_cache
   on_403_429: stop_source
-user_agent: "openledger-data-weather-api/0.1 (data@openledgerdata.com)"
+user_agent: "claritysources-weather-api/0.1 (+https://claritysources.com; data@claritysources.com)"
 default_station: USW00094728
 schema:
   raw_required_columns: [STATION, DATE, TMAX, TMIN, PRCP]
