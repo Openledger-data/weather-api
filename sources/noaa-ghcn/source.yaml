@@ -2,13 +2,15 @@ id: noaa-ghcn
 name: NOAA GHCN-Daily (Global Historical Climatology Network daily)
 provider: NOAA National Centers for Environmental Information (NCEI)
 license_status: PENDING-OWNER-APPROVAL
-# Quote captured 2026-12-23 at NOAA level only; no NCEI-specific terms page found. See LICENSE_QUOTE.md.
+# Quote captured 2026-12-23: NOAA NODD states CC0-1.0 "There are no restrictions on the use of the data"; NCEI record C00861
+# states citation and liability only. Owner approval pending. See LICENSE_QUOTE.md.
+# Scope until NCEI confirms otherwise in writing: U.S. stations only (GSOD / WMO Resolution 40 notice, LICENSE_QUOTE.md quote F).
 attribution: "NOAA National Centers for Environmental Information"
 disclaimer: "Not affiliated with any government agency."
 endpoints:
   api:
     url: https://www.ncei.noaa.gov/access/search/data-access/daily-summary.json
-    docs: https://www.ncei.noaa.gov/support/access-data-service-api
+    docs: https://www.ncei.noaa.gov/support/access-data-service-api-user-documentation
     access_url: https://www.ncei.noaa.gov/access/services/data/v1
     query:
       dataset: daily-summaries
