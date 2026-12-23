@@ -13,7 +13,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 USER_AGENT = "claritysources-weather-api/0.1 (+https://claritysources.com; data@claritysources.com)"
@@ -95,7 +95,7 @@ def main() -> int:
     parser.add_argument("--end", help="YYYY-MM-DD (default: yesterday UTC)")
     args = parser.parse_args()
 
-    end = date.fromisoformat(args.end) if args.end else datetime.now(timezone.utc).date() - timedelta(days=1)
+    end = date.fromisoformat(args.end) if args.end else datetime.now(UTC).date() - timedelta(days=1)
     start = date.fromisoformat(args.start) if args.start else end - timedelta(days=30)
     url = build_url(args.station, start.isoformat(), end.isoformat())
     rows = fetch(url, CACHE_DIR / f"{args.station}_{start}_{end}.json")

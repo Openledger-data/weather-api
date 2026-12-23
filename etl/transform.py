@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -28,7 +29,7 @@ def to_float(value) -> float | None:
         result = float(text)
     except ValueError:
         return None
-    return result if result == result else None  # reject NaN
+    return None if math.isnan(result) else result  # reject NaN
 
 
 def normalize_row(raw: dict) -> dict:

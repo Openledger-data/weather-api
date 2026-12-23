@@ -7,7 +7,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from transform import transform  # etl/tests -> etl on sys.path via conftest
 
 GOLDEN_DIR = Path(__file__).resolve().parents[2] / "sources" / "noaa-ghcn" / "golden"
