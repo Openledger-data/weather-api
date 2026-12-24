@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join the waitlist for the Clarity Sources weather API</title>
+<meta name="description" content="Leave your e-mail. We plan to send a confirmation message, then one message when free API keys for clean NOAA GHCN-Daily weather data go live. No trackers, no newsletter, remove any time.">
+<link rel="canonical" href="https://claritysources.com/waitlist/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Clarity Sources">
+<meta property="og:title" content="Join the waitlist for the Clarity Sources weather API">
+<meta property="og:description" content="We plan to send a confirmation message, then one e-mail when free API keys for clean NOAA GHCN-Daily weather data go live.">
+<meta property="og:url" content="https://claritysources.com/waitlist/">
+<meta name="theme-color" content="#0b6bcb">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0b6bcb"/><circle cx="16" cy="13" r="5.5" fill="#fff"/><path d="M5 22.5h22" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M9 26.5h14" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".6"/></svg>
+      <span>Clarity Sources</span>
+    </a>
+    <nav aria-label="Primary">
+      <a href="/docs/">Docs</a>
+      <a href="/waitlist/" aria-current="page">Waitlist</a>
+      <a href="https://github.com/claritysources/weather-api">Source</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <h1>Get told when free API keys open</h1>
+  <p class="lede">Clarity Sources turns NOAA&rsquo;s GHCN-Daily archive into a clean JSON API: daily highs, lows and precipitation per weather station, in metric units. It is in pre-launch. Leave your e-mail and we plan to send a confirmation message, then one message when free keys are available.</p>
+
+  <form class="form" id="waitlist-form" method="post" action="https://api.claritysources.com/waitlist" enctype="application/x-www-form-urlencoded">
+    <label for="email">Email address</label>
+    <input type="email" id="email" name="email" autocomplete="email" inputmode="email" maxlength="254" spellcheck="false" placeholder="you@example.com" required>
+    <div class="hp" aria-hidden="true">
+      <label for="cs_blank">Leave this box empty</label>
+      <input type="text" id="cs_blank" name="cs_blank" tabindex="-1" autocomplete="off">
+    </div>
+    <button type="submit">Join the waitlist</button>
+    <p class="fine">We store your e-mail address only to send the launch message. Beyond the sign-up time and page label, nothing else is kept, there are no trackers, and you can remove your address any time from the <a href="/privacy/">privacy page</a>. Sign-ups from Europe are not open yet.</p>
+  </form>
+  <p class="result" id="form-result" role="status" aria-live="polite"></p>
+  <noscript><p>Without JavaScript this page cannot show whether your request worked.</p></noscript>
+
+  <h2>What you get</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>One message at launch</h3>
+      <p>When free API keys open, we plan to send one e-mail with your invite and a link to the docs. No newsletter unless you ask for it later.</p>
+    </div>
+    <div class="card">
+      <h3>Early access</h3>
+      <p>People on the waitlist are the first we plan to tell when the free tier opens.</p>
+    </div>
+    <div class="card">
+      <h3>Nothing to manage</h3>
+      <p>Remove your address any time with the form on the privacy page. Entries are deleted 24 months after sign-up (cleanup runs on sign-ups; Cloudflare backups keep deleted rows up to 30 days).</p>
+    </div>
+  </div>
+
+  <h2>Where things stand</h2>
+  <p>The website and the API skeleton are live. The dataset is not published yet: it ships only after the pipeline passes its validation gates. See the <a href="/docs/">API documentation</a> for what is live today.</p>
+</main>
+<footer class="site">
+  <div class="wrap">
+    <p>Data source: <a href="https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily">NOAA National Centers for Environmental Information, GHCN-Daily</a>. Not affiliated with any government agency.</p>
+    <p>&copy; 2026 claritysources.com &middot; <a href="/">Home</a> &middot; <a href="/docs/">Docs</a> &middot; <a href="/waitlist/">Waitlist</a> &middot; <a href="/privacy/">Privacy</a> &middot; <a href="/terms/">Terms</a></p>
+  </div>
+</footer>
+<script src="/assets/form-result.js" defer></script>
+</body>
+</html>

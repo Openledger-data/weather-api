@@ -1,0 +1,8 @@
+{
+  "name": "weather-api-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/core.test.ts test/waitlist.test.ts"
+  }
+}

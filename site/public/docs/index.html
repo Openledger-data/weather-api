@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API documentation (preview) | Clarity Sources</title>
+<meta name="description" content="Preview documentation for the Clarity Sources weather API: base URL, live endpoints, error format and data conventions.">
+<link rel="canonical" href="https://claritysources.com/docs/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+<meta name="theme-color" content="#0b6bcb">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0b6bcb"/><circle cx="16" cy="13" r="5.5" fill="#fff"/><path d="M5 22.5h22" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M9 26.5h14" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".6"/></svg>
+      <span>Clarity Sources</span>
+    </a>
+    <nav aria-label="Primary">
+      <a href="/docs/" aria-current="page">Docs</a>
+      <a href="/waitlist/">Waitlist</a>
+      <a href="https://github.com/claritysources/weather-api">Source</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>API documentation <span class="tag soon">preview</span></h1>
+  <p class="lede">The API is in pre-launch. Only <code>/health</code> and <code>/v1/status</code> are live. Everything marked &ldquo;planned&rdquo; may change before launch.</p>
+
+  <p class="note"><strong>Want a key at launch?</strong> <a href="/waitlist/">Join the waitlist</a>: one e-mail when free API keys open.</p>
+
+  <p class="status" id="api-status" data-state="checking" role="status" aria-live="polite">
+    <span class="dot" aria-hidden="true"></span><span id="api-status-text">Checking API status&hellip;</span>
+  </p>
+
+  <h2>Base URL</h2>
+  <pre><code>https://api.claritysources.com</code></pre>
+  <p>All responses are JSON (<code>application/json; charset=utf-8</code>). The API is read-only: <code>GET</code>, <code>HEAD</code> and <code>OPTIONS</code> only. CORS is open for read access.</p>
+
+  <h2>Authentication</h2>
+  <p>No key is needed during pre-launch. API keys (sent as an <code>x-api-key</code> header) will be introduced together with the free tier. They are not enforced yet.</p>
+
+  <h2>Endpoints</h2>
+  <table>
+    <thead><tr><th scope="col">Method and path</th><th scope="col">State</th><th scope="col">Description</th></tr></thead>
+    <tbody>
+      <tr><td><code>GET /health</code></td><td><span class="tag live">live</span></td><td>Liveness check. Never cached.</td></tr>
+      <tr><td><code>GET /v1/status</code></td><td><span class="tag live">live</span></td><td>Dataset state: published or not, station count, last update.</td></tr>
+      <tr><td><code>GET /v1/stations/{station_id}</code></td><td><span class="tag soon">planned</span></td><td>Daily observations for one station. Today it returns <code>503 dataset_not_published</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h3><code>GET /health</code></h3>
+<pre><code>curl https://api.claritysources.com/health
+
+{"ok":true,"service":"claritysources-weather-api","version":"0.1.0","dataset":"pre-launch","time":"2026-12-22T23:00:00.000Z"}</code></pre>
+
+  <h3><code>GET /v1/status</code></h3>
+<pre><code>curl https://api.claritysources.com/v1/status
+
+{"dataset":{"id":"noaa-ghcn-daily","state":"pre-launch","published":false,"stations":0,"last_updated":null},
+ "source":{"name":"NOAA National Centers for Environmental Information (NCEI), GHCN-Daily","url":"https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily"},
+ "disclaimer":"Not affiliated with any government agency."}</code></pre>
+
+  <h3><code>GET /v1/stations/{station_id}</code> (planned)</h3>
+  <p>Station IDs are GHCN identifiers: 6 to 11 letters or digits, normally 11 (for example <code>USW00094728</code>). Until the dataset is published the API answers honestly instead of returning placeholder data:</p>
+<pre><code>curl -i https://api.claritysources.com/v1/stations/USW00094728
+
+HTTP/2 503
+retry-after: 86400
+x-data-stale: true
+
+{"error":"dataset_not_published","message":"The dataset is not published yet. Only /health and /v1/status are live during pre-launch.","docs":"https://claritysources.com/docs/"}</code></pre>
+
+  <h2>Errors</h2>
+  <p>Errors are JSON with a stable machine-readable <code>error</code> code.</p>
+  <table>
+    <thead><tr><th scope="col">HTTP</th><th scope="col"><code>error</code></th><th scope="col">Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>400</td><td><code>invalid_station_id</code></td><td>The station ID is not 6 to 11 letters or digits.</td></tr>
+      <tr><td>404</td><td><code>not_found</code></td><td>Unknown path.</td></tr>
+      <tr><td>405</td><td><code>method_not_allowed</code></td><td>Only <code>GET</code>, <code>HEAD</code> and <code>OPTIONS</code> are supported.</td></tr>
+      <tr><td>503</td><td><code>dataset_not_published</code></td><td>Pre-launch: the dataset is not published yet. Honor <code>Retry-After</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Data conventions (planned)</h2>
+  <ul>
+    <li>Elements: daily maximum temperature, minimum temperature and precipitation.</li>
+    <li>Units: temperature in &deg;C, precipitation in mm. Dates are ISO 8601 (<code>YYYY-MM-DD</code>).</li>
+    <li>Missing observations are <code>null</code>. They are never zero-filled or interpolated.</li>
+    <li>Responses that depend on a data snapshot carry <code>X-Data-Stale: true</code> whenever the last refresh failed validation or is overdue.</li>
+  </ul>
+
+  <h2>Source and attribution</h2>
+  <p>Data originates from <a href="https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily">NOAA NCEI GHCN-Daily</a>. Licence and attribution terms will be published on this page before the dataset goes live. This service is not affiliated with any government agency.</p>
+
+  <h2>Changelog</h2>
+  <ul>
+    <li><strong>0.1.0</strong> (2026-12-22): pre-launch skeleton with <code>/</code>, <code>/health</code> and <code>/v1/status</code>.</li>
+  </ul>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <p>Data source: NOAA National Centers for Environmental Information, GHCN-Daily. Not affiliated with any government agency.</p>
+    <p>&copy; 2026 claritysources.com &middot; <a href="/">Home</a> &middot; <a href="/docs/">Docs</a> &middot; <a href="/waitlist/">Waitlist</a> &middot; <a href="/privacy/">Privacy</a> &middot; <a href="/terms/">Terms</a></p>
+    <p>Questions or bug reports: <a href="https://github.com/claritysources/weather-api/issues">open an issue</a>.</p>
+  </div>
+</footer>
+<script src="/assets/status.js" defer></script>
+</body>
+</html>

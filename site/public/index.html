@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarity Sources: clean daily weather data as a JSON API</title>
+<meta name="description" content="Daily highs, lows and precipitation per weather station from NOAA's GHCN-Daily archive, normalized to metric units and served as a simple JSON API. Pre-launch.">
+<link rel="canonical" href="https://claritysources.com/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Clarity Sources">
+<meta property="og:title" content="Clarity Sources: clean daily weather data as a JSON API">
+<meta property="og:description" content="Station-level daily weather from NOAA GHCN-Daily, normalized and served as simple JSON. Pre-launch.">
+<meta property="og:url" content="https://claritysources.com/">
+<meta name="theme-color" content="#0b6bcb">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0b6bcb"/><circle cx="16" cy="13" r="5.5" fill="#fff"/><path d="M5 22.5h22" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M9 26.5h14" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".6"/></svg>
+      <span>Clarity Sources</span>
+    </a>
+    <nav aria-label="Primary">
+      <a href="/docs/">Docs</a>
+      <a href="/waitlist/">Waitlist</a>
+      <a href="https://github.com/claritysources/weather-api">Source</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>Clean daily weather data, as a simple JSON API</h1>
+  <p class="lede">Daily highs, lows and precipitation for weather stations around the world, built from NOAA&rsquo;s GHCN-Daily archive: one tidy schema, metric units, honest gaps.</p>
+
+  <p class="status" id="api-status" data-state="checking" role="status" aria-live="polite">
+    <span class="dot" aria-hidden="true"></span><span id="api-status-text">Checking API status&hellip;</span>
+  </p>
+
+  <p class="note"><strong>Pre-launch.</strong> The API skeleton is live, but the dataset is not published yet. Station endpoints return <code>503</code> until launch, and we do not serve placeholder data.</p>
+
+  <div class="cta">
+    <a class="btn" href="/waitlist/">Join the waitlist</a>
+    <a class="btn secondary" href="/docs/">Read the docs</a>
+    <a class="btn secondary" href="https://github.com/claritysources/weather-api">View the source</a>
+  </div>
+
+  <h2>What it is built to do</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Metric and normalized</h3>
+      <p>Temperatures in &deg;C and precipitation in mm. NOAA&rsquo;s raw tenths-of-a-unit values are converted for you.</p>
+    </div>
+    <div class="card">
+      <h3>Honest gaps</h3>
+      <p>A missing observation stays <code>null</code>. Nothing is zero-filled or interpolated.</p>
+    </div>
+    <div class="card">
+      <h3>Checked before it ships</h3>
+      <p>Each refresh must pass six automated validation gates before it goes live. If one fails, the last good snapshot keeps serving and responses are flagged with <code>X-Data-Stale</code>.</p>
+    </div>
+    <div class="card">
+      <h3>Attributed</h3>
+      <p>Data responses will name their source and carry a last-updated timestamp.</p>
+    </div>
+  </div>
+
+  <h2>Where things stand</h2>
+  <table>
+    <thead><tr><th scope="col">Component</th><th scope="col">State</th></tr></thead>
+    <tbody>
+      <tr><td>Website</td><td><span class="tag live">live</span></td></tr>
+      <tr><td>API: <code>/health</code>, <code>/v1/status</code></td><td><span class="tag live">live</span></td></tr>
+      <tr><td>Dataset: daily observations per station</td><td><span class="tag soon">not yet published</span></td></tr>
+      <tr><td>Waitlist</td><td><span class="tag live">open</span></td></tr>
+      <tr><td>Free tier</td><td><span class="tag soon">planned for launch</span></td></tr>
+    </tbody>
+  </table>
+
+  <h2>Open by design</h2>
+  <p>The data pipeline and API are developed in the open at <a href="https://github.com/claritysources/weather-api">github.com/claritysources/weather-api</a>. Questions or bug reports: <a href="https://github.com/claritysources/weather-api/issues">open an issue</a>.</p>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <p>Data source: <a href="https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily">NOAA National Centers for Environmental Information, GHCN-Daily</a>. Not affiliated with any government agency.</p>
+    <p>&copy; 2026 claritysources.com &middot; <a href="/">Home</a> &middot; <a href="/docs/">Docs</a> &middot; <a href="/waitlist/">Waitlist</a> &middot; <a href="/privacy/">Privacy</a> &middot; <a href="/terms/">Terms</a></p>
+  </div>
+</footer>
+<script src="/assets/status.js" defer></script>
+</body>
+</html>

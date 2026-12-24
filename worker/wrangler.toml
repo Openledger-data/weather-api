@@ -2,7 +2,34 @@ name = "weather-api-worker"
 main = "index.ts"
 compatibility_date = "2026-12-01"
 
+# Served only on the custom domain. deploy/cf_deploy.py deploys with workers.dev enabled
+# while the zone is not yet active, then redeploys with this file.
+workers_dev = false
+preview_urls = false
+
+routes = [
+  { pattern = "api.claritysources.com", custom_domain = true },
+]
+
 # No secrets here. Use `wrangler secret put` for API keys and tokens.
 
+# Waitlist (worker/waitlist.ts). OFF by default: the routes answer 404 until this is "true" AND a
+# [[d1_databases]] binding named WAITLIST_DB is present. `python deploy/cf_deploy.py d1` creates the
+# database and prints the binding block; commit that block here (the id is an identifier, not a secret).
+[[d1_databases]]
+binding = "WAITLIST_DB"
+database_name = "claritysources-waitlist"
+database_id = "68f84202-e4b8-4f9e-aed4-98197e7abda1"
+
+[vars]
+WAITLIST_ENABLED = "true"
+
+# Workers Logs stay on, but the automatic per-request log line (URL and headers such as IP address,
+# browser and referrer) is OFF; this code prints nothing, so nothing from a request reaches the log.
+# /privacy describes this: keep them in step. Key checked against wrangler 4.177.0
+# (package config-schema.json: observability.logs.invocation_logs, boolean).
 [observability]
 enabled = true
+
+[observability.logs]
+invocation_logs = false

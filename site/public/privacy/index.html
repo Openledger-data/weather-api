@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy | Clarity Sources</title>
+<meta name="description" content="What Clarity Sources stores (only waitlist e-mail addresses), why, for how long, who processes it, and how to remove your address.">
+<link rel="canonical" href="https://claritysources.com/privacy/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Clarity Sources">
+<meta property="og:title" content="Privacy policy | Clarity Sources">
+<meta property="og:description" content="What Clarity Sources stores, why, for how long, who processes it, and how to remove your address.">
+<meta property="og:url" content="https://claritysources.com/privacy/">
+<meta name="theme-color" content="#0b6bcb">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0b6bcb"/><circle cx="16" cy="13" r="5.5" fill="#fff"/><path d="M5 22.5h22" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M9 26.5h14" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".6"/></svg>
+      <span>Clarity Sources</span>
+    </a>
+    <nav aria-label="Primary">
+      <a href="/docs/">Docs</a>
+      <a href="/waitlist/">Waitlist</a>
+      <a href="https://github.com/claritysources/weather-api">Source</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap legal">
+  <h1>Privacy policy</h1>
+  <p class="updated">Last updated 2026-12-23.</p>
+  <p class="lede">Beyond three sign-up details (table below), we store one thing: the e-mail address you give us on the <a href="/waitlist/">waitlist</a>. We use it to send you one launch message. There are no accounts, no cookies, no analytics and no third-party scripts on this site.</p>
+
+  <h2>What we store</h2>
+  <table>
+    <thead><tr><th scope="col">Data</th><th scope="col">What it is</th><th scope="col">Why</th></tr></thead>
+    <tbody>
+      <tr><td>E-mail address</td><td>As you typed it, in lower case</td><td>To send the launch message</td></tr>
+      <tr><td>Sign-up time</td><td>Date and time, UTC</td><td>To apply the retention period and the sign-up caps</td></tr>
+      <tr><td>Status</td><td>Pending or confirmed</td><td>To know whether you have confirmed your address</td></tr>
+      <tr><td>Sign-up page</td><td>A fixed label such as <code>waitlist-page</code></td><td>To see where sign-ups come from</td></tr>
+    </tbody>
+  </table>
+  <p>We do not store IP addresses, browser names or referral links in the waitlist.</p>
+
+  <h2>Why we store it</h2>
+  <p>To tell you when free API keys become available. That is the only e-mail you sign up for. Anything else, such as product news, would need a separate opt-in.</p>
+
+  <h2>Consent and confirmation</h2>
+  <p>Submitting the form is your consent. Before anything is sent to the list, every address will receive a confirmation e-mail with an opt-in link (double opt-in), and only confirmed addresses will receive mail. That confirmation step is not built yet, which is why sign-ups from Europe are closed until it is.</p>
+
+  <h2>How long we keep it</h2>
+  <p>Entries are deleted 24 months after sign-up (cleanup runs on sign-ups; Cloudflare backups keep deleted rows up to 30 days), and sooner if you use the removal form below.</p>
+
+  <h2>Who processes it</h2>
+  <p>We do not sell your address or share it beyond the provider below. The complete list of service providers:</p>
+  <ul>
+    <li><strong>Cloudflare</strong> hosts this website (Pages), processes the sign-up form (Workers) and stores the waitlist table (D1), as our processor, under its data processing addendum and <a href="https://www.cloudflare.com/privacypolicy/">privacy policy</a>.</li>
+  </ul>
+  <p>No other provider receives your address. If that changes, this page changes first.</p>
+
+  <h2>Technical logs</h2>
+  <p>This site keeps no logs of its own. Our API's Cloudflare configuration switches off the automatic per-request log line, the one that would record the URL and headers such as IP address, browser and referrer, and our code writes nothing to the log. Cloudflare processes every request in order to deliver it and may keep short-lived technical logs (such as IP address and time) under its own policy. We never write those into the waitlist.</p>
+
+  <h2>Your rights</h2>
+  <p>You can remove your address at any time with the form below. That removes your address from the waitlist table. If you are in a place with data-protection law such as the GDPR, you also have the right to access, correct, object to or complain about our use of your data. To ask, <a href="https://github.com/claritysources/weather-api/issues">open an issue</a>; please do not post your e-mail address publicly.</p>
+
+  <h2>Security</h2>
+  <p>The site and the API use HTTPS only. The waitlist table is reachable only through our API code, and no credentials are stored in the public repository.</p>
+
+  <h2>Changes</h2>
+  <p>If we change what we store or who processes it, we update this page and the date at the top before the change takes effect.</p>
+
+  <h2>Contact</h2>
+  <p><a href="https://github.com/claritysources/weather-api/issues">Open an issue on GitHub</a>. Until e-mail on this domain is working, that is the contact channel.</p>
+
+  <h2>Remove your address</h2>
+  <form class="form" id="removal-form" method="post" action="https://api.claritysources.com/waitlist/delete" enctype="application/x-www-form-urlencoded">
+    <label for="email">Email address</label>
+    <input type="email" id="email" name="email" autocomplete="email" inputmode="email" maxlength="254" spellcheck="false" placeholder="you@example.com" required>
+    <button type="submit">Remove from the waitlist</button>
+    <p class="fine">You see the same confirmation whether or not the address was on the list.</p>
+  </form>
+  <p class="result" id="form-result" role="status" aria-live="polite"></p>
+  <noscript><p>Without JavaScript this page cannot show whether your request worked.</p></noscript>
+</main>
+<footer class="site">
+  <div class="wrap">
+    <p>Data source: <a href="https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily">NOAA National Centers for Environmental Information, GHCN-Daily</a>. Not affiliated with any government agency.</p>
+    <p>&copy; 2026 claritysources.com &middot; <a href="/">Home</a> &middot; <a href="/docs/">Docs</a> &middot; <a href="/waitlist/">Waitlist</a> &middot; <a href="/privacy/">Privacy</a> &middot; <a href="/terms/">Terms</a></p>
+  </div>
+</footer>
+<script src="/assets/form-result.js" defer></script>
+</body>
+</html>
