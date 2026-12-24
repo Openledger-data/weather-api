@@ -1,0 +1,122 @@
+"""fetch.py / transform.py against REAL sample rows recorded from a real fetch.
+
+Fixture: etl/tests/fixtures/real_sample_rows.json (provenance inside: URL, fetch UTC time,
+payload sha256). Rows come from the NCEI bulk station file: integers in tenths.
+"""
+
+import gzip
+import json
+from datetime import date
+from pathlib import Path
+
+import fetch
+import pytest
+import yaml
+from transform import normalize_row, transform
+
+REPO = Path(__file__).resolve().parents[2]
+FIXTURE = json.loads(
+    (REPO / "etl" / "tests" / "fixtures" / "real_sample_rows.json").read_text()
+)
+SPEC = yaml.safe_load((REPO / "sources" / "noaa-ghcn" / "source.yaml").read_text())
+
+
+def test_real_sample_rows_normalize_from_tenths():
+    by_date = {r["date"]: r for r in transform(FIXTURE["raw_rows"])}
+    assert by_date["2026-12-16"]["tmax_c"] == 13.9
+    assert by_date["2026-12-16"]["tmin_c"] == 2.8
+    assert by_date["2026-12-14"]["prcp_mm"] == 50.0  # raw "500" tenths of mm
+    assert by_date["2026-12-06"]["prcp_mm"] == 5.8
+    row = by_date["2026-12-10"]
+    assert (
+        row["prcp_mm"] == 0.0 and row["attributes"]["PRCP"]["mflag"] == "T"
+    )  # trace flag kept
+
+
+def test_nulls_stay_null_and_are_never_zero_filled():
+    raw = dict(FIXTURE["raw_rows"][0], TMAX=None, TMIN="", PRCP="-9999")
+    row = normalize_row(raw)
+    assert (row["tmax_c"], row["tmin_c"], row["prcp_mm"]) == (None, None, None)
+
+
+def test_access_api_shapes_are_not_mistaken_for_tenths():
+    """Documented guard: the Access API returns other units; such rows must fail the schema gate."""
+    std = {
+        "STATION": "USW00094728",
+        "DATE": "2026-12-04",
+        "TMAX": "59",
+        "TMIN": "48",
+        "PRCP": "0.16",
+    }
+    patterns = {
+        k: __import__("re").compile(v)
+        for k, v in SPEC["schema"]["raw_type_patterns"].items()
+    }
+    assert all(
+        patterns[k].fullmatch(std[k]) for k in ("STATION", "DATE", "TMAX", "TMIN")
+    )
+    assert not patterns["PRCP"].fullmatch(std["PRCP"])
+
+
+def test_real_rows_pass_schema_patterns():
+    import re
+
+    patterns = {
+        k: re.compile(v) for k, v in SPEC["schema"]["raw_type_patterns"].items()
+    }
+    for raw in FIXTURE["raw_rows"]:
+        for col in SPEC["schema"]["raw_required_columns"]:
+            value = raw[col]
+            assert value is None or patterns[col].fullmatch(str(value)), (col, value)
+
+
+@pytest.mark.parametrize(
+    "bad", ["CA006158477", "US", "USW00094728;rm", "usw00094728", "EGBB0"]
+)
+def test_non_us_station_refused(bad):
+    with pytest.raises(SystemExit) as exc:
+        fetch.validate_station(bad)
+    assert "only U.S. stations" in str(exc.value)
+
+
+def test_us_station_accepted_and_pattern_matches_spec():
+    assert fetch.validate_station("USW00094728") == "USW00094728"
+    assert fetch.STATION_PATTERN == SPEC["schema"]["station_id_pattern"]
+    assert fetch.build_url("USW00094728") == SPEC["endpoints"]["bulk"][
+        "station_file"
+    ].format(station="USW00094728")
+
+
+def test_parse_lines_and_window():
+    text = (
+        "USW00094728,20261214,TMAX,183,,,1,\n"
+        "USW00094728,20261214,PRCP,500,,,1,\n"
+        "USW00094728,20261214,SNOW,0,,,1,\n"
+        "USW00094728,20261210,PRCP,0,T,,1,\n"
+        "USW00094728,20261201,TMAX,-9999,,,\n"
+        "USW00094728,20261031,TMAX,100,,1,\n"
+    )
+    payload = gzip.compress(text.encode())
+    rows, newest = fetch.build_view(
+        payload, "USW00094728", date(2026, 11, 1), date(2026, 12, 31)
+    )
+    assert newest == "2026-12-14"
+    assert [r["DATE"] for r in rows] == ["2026-12-01", "2026-12-10", "2026-12-14"]
+    assert rows[0]["TMAX"] is None  # -9999 stays null
+    assert (
+        rows[2]["TMAX"] == "183"
+        and rows[2]["PRCP"] == "500"
+        and rows[2]["TMIN"] is None
+    )
+    assert rows[2]["attributes"]["SNOW"] == {
+        "mflag": "",
+        "qflag": "",
+        "sflag": "1",
+        "value": "0",
+    }
+    assert rows[1]["attributes"]["PRCP"] == {
+        "mflag": "T",
+        "qflag": "",
+        "sflag": "1",
+        "value": "0",
+    }

@@ -4,6 +4,7 @@
 Gates: 1 schema, 2 volume, 3 freshness, 4 golden, 5 null/range, 6 diff budget.
 On failure publish must not run: keep serving the last good snapshot.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -12,11 +13,11 @@ import json
 import re
 from pathlib import Path
 
+import golden
 import yaml
 
 REPO = Path(__file__).resolve().parent.parent
 SOURCE = REPO / "sources" / "noaa-ghcn"
-GOLDEN_DIR = SOURCE / "golden"
 LEDGER = REPO / "ops" / "LEDGER.jsonl"
 DIFF_BUDGET_ROWS = 90_000  # plan §3.3 gate 6
 
@@ -32,13 +33,15 @@ def read_jsonl(path: Path) -> list[dict]:
 
 
 def gate_schema(raw: list[dict], spec: dict) -> bool:
-    """Columns and types match source.yaml (raw API values are strings).
+    """Columns and types match source.yaml (raw values are strings of tenths, or null).
 
     Value columns may be empty (null) in the raw feed; keys must exist and
     non-empty values must match the type pattern. Key columns may not be empty.
     """
     required = spec["schema"]["raw_required_columns"]
-    patterns = {k: re.compile(v) for k, v in spec["schema"]["raw_type_patterns"].items()}
+    patterns = {
+        k: re.compile(v) for k, v in spec["schema"]["raw_type_patterns"].items()
+    }
     nullable = set(spec["schema"].get("raw_nullable_columns", []))
     ok, seen = True, 0
     for i, row in enumerate(raw):
@@ -72,9 +75,13 @@ def gate_volume(raw: list[dict], baseline_rows: int | None) -> bool:
     if lo <= ratio <= hi:
         print(f"  rows={len(raw)} previous={baseline_rows} ratio={ratio:.3f}")
         return True
-    print(f"  rows={len(raw)} previous={baseline_rows} ratio={ratio:.3f} outside [{lo}, {hi}]")
+    print(
+        f"  rows={len(raw)} previous={baseline_rows} ratio={ratio:.3f} outside [{lo}, {hi}]"
+    )
     for entry in read_jsonl(LEDGER):
-        if entry.get("type") == "volume_override" and entry.get("date") == str(dt.date.today()):
+        if entry.get("type") == "volume_override" and entry.get("date") == str(
+            dt.date.today()
+        ):
             print(f"  override found in LEDGER: {entry.get('reason')}")
             return True
     return False
@@ -88,33 +95,27 @@ def spec_volume_tolerance() -> tuple[float, float]:
     return tuple(_spec()["gates"]["volume_tolerance"])
 
 
-def gate_freshness(raw: list[dict], max_lag_days: int) -> bool:
-    """Max source date must be recent for a daily cadence."""
+def gate_freshness(
+    raw: list[dict], max_lag_days: int, today: dt.date | None = None
+) -> bool:
+    """Newest source date must be within max_lag_days of today (UTC)."""
     dates = [str(r.get("DATE", "")) for r in raw if r.get("DATE")]
     if not dates:
         print("  no dates present")
         return False
     newest = max(dates)
-    lag = (dt.date.today() - dt.date.fromisoformat(newest[:10])).days
+    lag = (
+        (today or dt.datetime.now(dt.UTC).date()) - dt.date.fromisoformat(newest[:10])
+    ).days
     print(f"  newest={newest} lag={lag}d max={max_lag_days}d")
     return lag <= max_lag_days
 
 
-def gate_golden(normalized: list[dict]) -> bool:
-    """Fixed entities compared against golden files captured from real fetches."""
-    golden_files = sorted(GOLDEN_DIR.glob("*.json"))
-    if not golden_files:
-        print("  golden files PENDING (owner must approve the first set)")
-        return False
-    by_key = {(r["station_id"], r["date"]): r for r in normalized}
-    ok = True
-    for gf in golden_files:
-        want = json.loads(gf.read_text())
-        have = by_key.get((want["station_id"], want["date"]))
-        if have != want:
-            ok = False
-            print(f"  golden mismatch: {gf.name}")
-    print(f"  compared {len(golden_files)} golden files")
+def gate_golden(normalized: list[dict], golden_dir: Path = golden.GOLDEN_DIR) -> bool:
+    """Gate 4, shared format and time-safety rule: see etl/golden.py (module docstring)."""
+    ok, messages, _, _ = golden.gate_ok(normalized, golden_dir)
+    for message in messages:
+        print(message)
     return ok
 
 
@@ -147,10 +148,18 @@ def gate_diff_budget(normalized: list[dict]) -> bool:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--raw", required=True, help="raw JSON from fetch.py")
-    parser.add_argument("--normalized", required=True, help="normalized.jsonl from transform.py")
-    parser.add_argument("--previous-rows", type=int, default=None, help="previous snapshot row count")
-    parser.add_argument("--pending-golden-allowed", action="store_true",
-                        help="scaffold only: treat missing golden files as WARN instead of FAIL")
+    parser.add_argument(
+        "--normalized", required=True, help="normalized.jsonl from transform.py"
+    )
+    parser.add_argument(
+        "--previous-rows", type=int, default=None, help="previous snapshot row count"
+    )
+    parser.add_argument("--golden-dir", default=str(golden.GOLDEN_DIR))
+    parser.add_argument(
+        "--pending-golden-allowed",
+        action="store_true",
+        help="scaffold only: treat missing golden files as WARN instead of FAIL",
+    )
     args = parser.parse_args()
 
     spec = yaml.safe_load((SOURCE / "source.yaml").read_text())
@@ -161,7 +170,7 @@ def main() -> int:
         "1-schema": gate_schema(raw, spec),
         "2-volume": gate_volume(raw, args.previous_rows),
         "3-freshness": gate_freshness(raw, spec["gates"]["freshness_max_lag_days"]),
-        "4-golden": gate_golden(normalized),
+        "4-golden": gate_golden(normalized, Path(args.golden_dir)),
         "5-null-range": gate_null_range(normalized, spec),
         "6-diff-budget": gate_diff_budget(normalized),
     }

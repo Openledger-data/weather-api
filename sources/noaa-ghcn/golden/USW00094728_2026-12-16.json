@@ -1,0 +1,152 @@
+{
+ "expected": {
+  "attributes": {
+   "AWND": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "62"
+   },
+   "PRCP": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "28"
+   },
+   "SNOW": {
+    "mflag": "T",
+    "qflag": "",
+    "sflag": "1",
+    "value": "0"
+   },
+   "SNWD": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "0"
+   },
+   "TMAX": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "139"
+   },
+   "TMIN": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "28"
+   },
+   "WDF2": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "270"
+   },
+   "WDF5": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "280"
+   },
+   "WSF2": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "98"
+   },
+   "WSF5": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "174"
+   },
+   "WT01": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "1"
+   }
+  },
+  "date": "2026-12-16",
+  "prcp_mm": 2.8,
+  "station_id": "USW00094728",
+  "tmax_c": 13.9,
+  "tmin_c": 2.8
+ },
+ "raw_row": {
+  "DATE": "2026-12-16",
+  "PRCP": "28",
+  "STATION": "USW00094728",
+  "TMAX": "139",
+  "TMIN": "28",
+  "attributes": {
+   "AWND": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "62"
+   },
+   "PRCP": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "28"
+   },
+   "SNOW": {
+    "mflag": "T",
+    "qflag": "",
+    "sflag": "1",
+    "value": "0"
+   },
+   "SNWD": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "0"
+   },
+   "TMAX": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "139"
+   },
+   "TMIN": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "28"
+   },
+   "WDF2": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "270"
+   },
+   "WDF5": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "280"
+   },
+   "WSF2": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "98"
+   },
+   "WSF5": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "174"
+   },
+   "WT01": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "1"
+   }
+  }
+ }
+}

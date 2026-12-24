@@ -1,0 +1,24 @@
+{
+ "approval": "PENDING-OWNER-APPROVAL",
+ "endpoint": "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/USW00094728.csv.gz",
+ "fetched_utc": "2026-12-24T16:47:00Z",
+ "files": [
+  "USW00094728_2026-12-06.json",
+  "USW00094728_2026-12-10.json",
+  "USW00094728_2026-12-14.json",
+  "USW00094728_2026-12-15.json",
+  "USW00094728_2026-12-16.json"
+ ],
+ "generated_by": "python etl/golden.py capture (from fetched bytes; never hand-edited)",
+ "generated_utc": "2026-12-24T16:49:19Z",
+ "http_last_modified": "Tue, 22 Dec 2026 00:32:21 GMT",
+ "payload_bytes": 1822010,
+ "payload_file": "ghcn_bulk_USW00094728_2026-11-23_2026-12-23.csv.gz",
+ "payload_sha256": "410206b5c0e612dfd43665aee8211e0cac62b139d9d5badbd050e9d078444be1",
+ "run_id": null,
+ "source": "noaa-ghcn",
+ "window": [
+  "2026-11-23",
+  "2026-12-23"
+ ]
+}

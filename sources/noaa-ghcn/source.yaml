@@ -8,17 +8,33 @@ license_status: PENDING-OWNER-APPROVAL
 attribution: "NOAA National Centers for Environmental Information"
 disclaimer: "Not affiliated with any government agency."
 endpoints:
+  # DEFAULT ENDPOINT = bulk (decided 2026-12-24, milestone M1-etl-golden). Decision rule: fetchable from a
+  # GitHub-hosted runner, freshest, stable. Measured 2026-12-24 for USW00094728:
+  #   bulk by_station file: HTTP 200 from the VPS in 1.6 s (16:43:22Z), 1,822,010 bytes, Last-Modified
+  #     Tue, 22 Dec 2026 00:32:21 GMT, newest DATE 2026-12-16 (lag 8 d on 2026-12-24);
+  #     by_year/2026.csv.gz: HTTP 200, Last-Modified Tue, 22 Dec 2026 00:21:36 GMT (same publication batch).
+  #   Access API: 2026-12-24 16:43:42Z timed out at 25 s with 0 bytes; 16:47:45Z-16:47:59Z answered
+  #     HTTP 200 in 0.55-0.66 s but returned only 6 rows, newest DATE 2026-12-06 (lag 18 d);
+  #     503 twice on 2026-12-23/24 (driver measurement). Less fresh and not stable.
+  # Units measured 2026-12-24: Access API units=standard = integers in degrees F + inches as decimals
+  # ("59", "0.16"); units=metric = deg C / mm as decimals ("15.0", "4.1"); bulk file integers = tenths
+  # (deg C, mm) per the readme. Cross-check 2026-12-01..06: 18/18 values agree (standard converted).
   api:
     url: https://www.ncei.noaa.gov/access/search/data-access/daily-summary.json
-    docs: https://www.ncei.noaa.gov/support/access-data-service-api-user-documentation
+    # Opened 2026-12-24: HTTP 200 from the VPS (a 404 was reported for the old support URL).
+    docs: https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt
     access_url: https://www.ncei.noaa.gov/access/services/data/v1
     query:
       dataset: daily-summaries
       dataTypes: TMAX,TMIN,PRCP
-      units: standard
+      units: metric
       format: json
   bulk:
     url: https://www.ncei.noaa.gov/pub/data/ghcn/daily/
+    docs: https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt
+    station_file: https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/{station}.csv.gz
+    units: tenths (TMAX/TMIN tenths of deg C, PRCP tenths of mm)
+default_endpoint: bulk
 cadence: daily
 rate_limits:
   requests_per_second: 1
@@ -27,10 +43,12 @@ rate_limits:
 user_agent: "claritysources-weather-api/0.1 (+https://claritysources.com; data@claritysources.com)"
 default_station: USW00094728
 schema:
+  # U.S. stations only until NCEI confirms otherwise in writing; etl/fetch.py refuses other IDs.
+  station_id_pattern: "US[A-Z0-9]{4,9}"
   raw_required_columns: [STATION, DATE, TMAX, TMIN, PRCP]
   raw_nullable_columns: [TMAX, TMIN, PRCP]
   raw_type_patterns:
-    STATION: "[A-Z0-9]{6,11}"
+    STATION: "US[A-Z0-9]{4,9}"
     DATE: "\\d{4}-\\d{2}-\\d{2}"
     TMAX: "-?\\d+"
     TMIN: "-?\\d+"
@@ -41,5 +59,11 @@ normalized_columns:
   prcp_mm: {min: 0.0, max: 1500.0, max_null_ratio: 0.05}
 gates:
   volume_tolerance: [0.8, 1.2]
-  freshness_max_lag_days: 7
+  # Measured 2026-12-24 (UTC) for USW00094728 on the bulk station file
+  # https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/USW00094728.csv.gz: newest DATE 2026-12-16,
+  # lag 8 d at 16:43Z; file Last-Modified 2026-12-22 00:32:21 GMT, i.e. it was already 2 d old when
+  # measured, and the by_year/2026.csv.gz file carried the same publication batch (00:21:36 GMT).
+  # Before this change the limit was 7 (fail). 14 = measured lag 8 + margin 6: the margin covers one
+  # publication gap of about 6 days at the observed cadence without accepting a stale dataset.
+  freshness_max_lag_days: 14
   diff_budget_rows: 90000

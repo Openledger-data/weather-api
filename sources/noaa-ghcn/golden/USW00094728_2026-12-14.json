@@ -1,0 +1,104 @@
+{
+ "expected": {
+  "attributes": {
+   "PRCP": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "500"
+   },
+   "SNOW": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "0"
+   },
+   "SNWD": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "0"
+   },
+   "TMAX": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "183"
+   },
+   "TMIN": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "106"
+   },
+   "WT01": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "1"
+   },
+   "WT08": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "1"
+   }
+  },
+  "date": "2026-12-14",
+  "prcp_mm": 50.0,
+  "station_id": "USW00094728",
+  "tmax_c": 18.3,
+  "tmin_c": 10.6
+ },
+ "raw_row": {
+  "DATE": "2026-12-14",
+  "PRCP": "500",
+  "STATION": "USW00094728",
+  "TMAX": "183",
+  "TMIN": "106",
+  "attributes": {
+   "PRCP": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "500"
+   },
+   "SNOW": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "0"
+   },
+   "SNWD": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "0"
+   },
+   "TMAX": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "183"
+   },
+   "TMIN": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "106"
+   },
+   "WT01": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "1"
+   },
+   "WT08": {
+    "mflag": "",
+    "qflag": "",
+    "sflag": "1",
+    "value": "1"
+   }
+  }
+ }
+}
