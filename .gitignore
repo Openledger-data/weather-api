@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+node_modules/
+.wrangler/
+worker/wrangler.phase1.toml
+.env
+*.env
+data/raw/
+data/normalized/
+data/snapshot/
