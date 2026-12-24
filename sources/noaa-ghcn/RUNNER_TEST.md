@@ -1,5 +1,34 @@
 # Runner test — NOAA GHCN-Daily
 
+## Update 2026-12-24: bulk endpoint, six green gates on a runner (branch `m1-etl-golden`, not merged)
+
+[Run 51628611256](https://github.com/claritysources/weather-api/actions/runs/51628611256) (`workflow_dispatch`,
+ref `m1-etl-golden`, head `00ee4caa`, 16:51:18-16:51:36Z, job `etl` success) used the unmodified
+`.github/workflows/etl.yml` and the default endpoint from `source.yaml`: the per-station bulk file.
+Everything below this section is the earlier Access API record.
+
+```
+HTTP 200 https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/USW00094728.csv.gz
+OK wrote 24 rows -> data/raw/ghcn_daily_USW00094728_2026-11-23_2026-12-23.json (newest date in file 2026-12-16)
+  newest=2026-12-16 lag=8d max=14d
+  golden present=5/5 compared (minimum 3)
+PASS 1-schema
+PASS 2-volume
+PASS 3-freshness
+PASS 4-golden
+PASS 5-null-range
+PASS 6-diff-budget
+```
+
+The same six lines were produced on the build host the same day (fetch 16:47:00Z, payload sha256
+in `golden/manifest.json`). The golden files are captured but still **PENDING-OWNER-APPROVAL**; the
+nightly schedule stays off and nothing is merged until the owner approves them. Their dates
+(2026-12-06 to 2026-12-16) leave the 31-day rolling window from about 2027-01-17; gate 4 then skips
+the missing entities and fails once fewer than 3 are inside the window, so the set must be
+recaptured (by `etl/golden.py capture`) and re-approved before then.
+
+## Earlier: Access API (2026-12-23)
+
 Status: **FETCH PROVEN from a GitHub-hosted runner** (2026-12-23, run 51386080006: HTTP 200 from the
 upstream NCEI agency URL, 15 rows; repeated on `main` the same day, run 51392286940, same result). A source is accepted only after a fetch succeeds from a GitHub
 Actions runner (plan §2.3 rule 2, §12.5 #8: test the upstream agency URL, not a data.gov catalog
