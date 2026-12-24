@@ -11,6 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import golden as golden_module
 import pytest
 import validate
 from golden import (
@@ -256,3 +257,34 @@ def test_validate_gate_golden_uses_shared_format():
     assert validate.gate_golden(normalized) == (True, total)
     ok, n = validate.gate_golden(normalized[1:-2])  # 2 present < minimum 3
     assert not ok and n == total
+
+
+def test_gate4_requires_raw_lines_provenance(tmp_path):
+    """Provenance is enforced by the gate: deleting raw_lines/ or editing a raw line fails gate 4."""
+    normalized = _golden_rows()
+    assert gate_ok(normalized)[0]  # the intact set passes
+
+    gone = tmp_path / "rawlines-gone"
+    shutil.copytree(GOLDEN_DIR, gone)
+    shutil.rmtree(gone / "raw_lines")
+    ok, messages, _, _ = gate_ok(normalized, gone)
+    assert not ok
+    assert sum("raw_lines file missing" in m for m in messages) == len(row_files())
+
+    edited = tmp_path / "rawline-edited"
+    shutil.copytree(GOLDEN_DIR, edited)
+    manifest = json.loads((edited / MANIFEST).read_text())
+    target = edited / manifest["raw_lines"][manifest["files"][0]]["file"]
+    original = target.read_text()
+    assert ",TMAX," in original
+    target.write_text(original.replace(",TMAX,", ",TMIN,", 1))  # one raw line edited
+    assert target.read_text() != original
+    ok, messages, _, _ = gate_ok(normalized, edited)
+    assert not ok and any("sha256 mismatch" in m for m in messages)
+
+
+def test_approved_manifest_pin():
+    """The approved golden set is pinned: any change to the manifest.json bytes must update
+    APPROVED_GOLDEN_MANIFEST_SHA256 on purpose, so it shows up in review."""
+    digest = hashlib.sha256((GOLDEN_DIR / MANIFEST).read_bytes()).hexdigest()
+    assert digest == golden_module.APPROVED_GOLDEN_MANIFEST_SHA256

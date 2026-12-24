@@ -60,6 +60,11 @@ schema:
 # QFLAG policy (decided 2026-12-24): a non-empty quality flag on TMAX, TMIN or PRCP means NOAA's own
 # quality check failed for that value. The serving column becomes null; the raw value and all
 # three flags stay in the row's attributes unchanged (etl/transform.py).
+# Trace precipitation policy (decided 2026-12-24): PRCP with mflag T is a measurement below 0.1 mm,
+# not a missing value: prcp_mm stays 0.0 and the row carries attributes.trace = true.
+# Null policy: a run FAILS when a column's null ratio exceeds its max_null_ratio (5%), including
+# values nulled by the QFLAG policy. This is intended: a mass-flagged day must stop publication.
+# If real nulls (missing days) ever push a column over 5%, the limit needs an owner decision.
 normalized_columns:
   tmax_c: {min: -60.0, max: 60.0, max_null_ratio: 0.05}
   tmin_c: {min: -80.0, max: 50.0, max_null_ratio: 0.05}

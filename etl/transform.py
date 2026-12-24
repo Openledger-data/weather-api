@@ -17,8 +17,14 @@ NOAA's own quality check failed for that value. The serving column (tmax_c / tmi
 then becomes null; the raw value and all three flags stay in attributes unchanged. A
 quality-failed value is never served as a normal number.
 
-Source flags and other elements are kept under `attributes` unchanged; labelling them in the
-public API is a separate milestone (M1-attribution).
+Trace precipitation policy (decided 2026-12-24): PRCP with mflag "T" is a measurement
+below 0.1 mm, not a missing value, so prcp_mm stays 0.0. It is labelled: attributes.trace =
+true is added to the normalized row and mflag "T" stays in attributes.PRCP.
+
+Source flags and other elements are kept under "attributes" unchanged (plus attributes.trace
+for trace precipitation); a malformed row whose attribute values are not dicts raises
+RawRowError instead of crashing. Labelling them in the public API is a separate milestone
+(M1-attribution).
 """
 
 from __future__ import annotations
@@ -70,6 +76,12 @@ def normalize_row(raw: dict) -> dict:
             f"raw row {raw.get('STATION')} {raw.get('DATE')} rejected: no 'attributes' key "
             "(only the etl/fetch.py JSON-view shape, values in tenths, is accepted)"
         )
+    for key, value in attributes.items():
+        if not isinstance(value, dict):
+            raise RawRowError(
+                f"raw row {raw.get('STATION')} {raw.get('DATE')} rejected: "
+                f"attributes[{key!r}] is not a dict (malformed row)"
+            )
     out = {"station_id": raw.get("STATION"), "date": raw.get("DATE")}
     for col, (raw_col, divisor) in SCALE.items():
         value = to_float(raw.get(raw_col))
@@ -77,7 +89,11 @@ def normalize_row(raw: dict) -> dict:
         out[col] = (
             None if value is None or quality_failed else round(value / divisor, 1)
         )
-    out["attributes"] = {k: v for k, v in attributes.items() if v not in ("", None)}
+    kept = {k: v for k, v in attributes.items() if v not in ("", None)}
+    prcp_attr = kept.get("PRCP")
+    if out["prcp_mm"] is not None and prcp_attr.get("mflag") == "T":
+        kept["trace"] = True
+    out["attributes"] = kept
     return out
 
 

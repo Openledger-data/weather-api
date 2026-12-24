@@ -14,6 +14,8 @@ Gate 4 fails closed (gate_ok):
     manifest["files"] (deleted or renamed files) -> FAIL. Only validate.py's
     --pending-golden-allowed flag (scaffold use) turns the empty-set case into a WARN line.
   - a present entity that differs from its golden file -> FAIL.
+  - a raw_lines file named in the manifest missing, or not matching its recorded sha256 and
+    line count (provenance broken) -> FAIL.
   - fewer than min(GOLDEN_MIN_PRESENT, total) golden entities inside the fetch window -> FAIL.
 
 Time safety: only golden entities inside the fetched window are compared; entities outside
@@ -40,6 +42,31 @@ ROW_FILE_RE = re.compile(r"^[A-Z0-9]{6,11}_\d{4}-\d{2}-\d{2}\.json$")
 MANIFEST = "manifest.json"
 RAW_LINES_DIR = "raw_lines"
 GOLDEN_MIN_PRESENT = 3
+# sha256 of the bytes of the candidate golden manifest. Any change to the golden set must update
+# this line on purpose, so it shows up in review. Enforced by a test only, not by the gate.
+APPROVED_GOLDEN_MANIFEST_SHA256 = "4dfa73b6eb929c4fe734540f1cf974e8b2d253e5e02ae701471ba7e31d7f3b41"  # candidate, pending owner approval 2026-12-24
+
+
+def verify_raw_lines(golden_dir: Path, manifest: dict) -> list[str]:
+    """Check every raw-line file named in the manifest: exists, sha256 and line count as recorded."""
+    problems: list[str] = []
+    recorded = manifest.get("raw_lines") or {}
+    if not recorded:
+        problems.append("  golden manifest records no raw_lines (provenance missing)")
+    for info in recorded.values():
+        path = golden_dir / info["file"]
+        if not path.exists():
+            problems.append(f"  golden raw_lines file missing: {info['file']}")
+            continue
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != info["sha256"]:
+            problems.append(f"  golden raw_lines sha256 mismatch: {info['file']}")
+        if data.count(b"\n") != info["lines"]:
+            problems.append(
+                f"  golden raw_lines line count mismatch: {info['file']} "
+                f"({data.count(b'\n')} != {info['lines']})"
+            )
+    return problems
 
 
 def row_files(golden_dir: Path = GOLDEN_DIR) -> list[Path]:
@@ -95,6 +122,7 @@ def gate_ok(
             fatal.append(
                 f"  golden file set differs from {MANIFEST}: directory {names} vs manifest {listed}"
             )
+        fatal += verify_raw_lines(golden_dir, manifest)  # provenance: raw lines intact
     if (
         total == 0
     ):  # only validate.py --pending-golden-allowed downgrades this to a WARN

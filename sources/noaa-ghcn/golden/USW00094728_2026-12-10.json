@@ -30,7 +30,8 @@
     "qflag": "",
     "sflag": "1",
     "value": "39"
-   }
+   },
+   "trace": true
   },
   "date": "2026-12-10",
   "prcp_mm": 0.0,

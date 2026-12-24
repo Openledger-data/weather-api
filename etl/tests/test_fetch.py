@@ -12,7 +12,7 @@ from pathlib import Path
 import fetch
 import pytest
 import yaml
-from golden import golden_dates
+from golden import golden_dates, load_golden
 from transform import RawRowError, normalize_row, transform
 
 REPO = Path(__file__).resolve().parents[2]
@@ -251,3 +251,30 @@ def test_parse_lines_and_window():
         "sflag": "1",
         "value": "0",
     }
+
+
+def test_trace_precipitation_is_labelled_and_kept_as_zero():
+    """Trace policy, pinned to the 2026-12-10 golden (PRCP mflag T). SYNTHETIC-free."""
+    golden_cases = dict(load_golden())
+    case = golden_cases["USW00094728_2026-12-10.json"]
+    row = normalize_row(case["raw_row"])
+    assert case["raw_row"]["attributes"]["PRCP"]["mflag"] == "T"
+    assert (
+        row["prcp_mm"] == 0.0
+    )  # trace is a measurement below 0.1 mm, not a missing value
+    assert row["attributes"]["trace"] is True  # labelled
+    assert row["attributes"]["PRCP"]["mflag"] == "T"  # flag kept
+    assert row == case["expected"]  # the committed golden carries the label
+    other = normalize_row(golden_cases["USW00094728_2026-12-14.json"]["raw_row"])
+    assert "trace" not in other["attributes"]  # an unflagged row is not labelled
+
+
+def test_malformed_attributes_raise_raw_row_error():
+    for bad in ("T", 5, None, ["x"]):
+        raw = json.loads(json.dumps(FIXTURE["raw_rows"][0]))
+        raw["attributes"]["TMAX"] = bad
+        with pytest.raises(RawRowError) as exc:
+            normalize_row(raw)
+        assert "is not a dict" in str(exc.value)
+        with pytest.raises(RawRowError):
+            transform([raw])
