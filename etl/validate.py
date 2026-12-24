@@ -98,8 +98,16 @@ def spec_volume_tolerance() -> tuple[float, float]:
 def gate_freshness(
     raw: list[dict], max_lag_days: int, today: dt.date | None = None
 ) -> bool:
-    """Newest source date must be within max_lag_days of today (UTC)."""
-    dates = [str(r.get("DATE", "")) for r in raw if r.get("DATE")]
+    """Newest source date must be within max_lag_days of today (UTC).
+
+    "Newest" is the newest DATE with at least one non-null TMAX/TMIN/PRCP: a day that only
+    carries other elements (for example SNOW) does not count as fresh.
+    """
+    dates = [
+        str(r.get("DATE", ""))
+        for r in raw
+        if r.get("DATE") and any(r.get(c) is not None for c in ("TMAX", "TMIN", "PRCP"))
+    ]
     if not dates:
         print("  no dates present")
         return False
@@ -111,12 +119,18 @@ def gate_freshness(
     return lag <= max_lag_days
 
 
-def gate_golden(normalized: list[dict], golden_dir: Path = golden.GOLDEN_DIR) -> bool:
-    """Gate 4, shared format and time-safety rule: see etl/golden.py (module docstring)."""
-    ok, messages, _, _ = golden.gate_ok(normalized, golden_dir)
+def gate_golden(
+    normalized: list[dict], golden_dir: Path = golden.GOLDEN_DIR
+) -> tuple[bool, int]:
+    """Gate 4, shared format and time-safety rule: see etl/golden.py (module docstring).
+
+    Returns (ok, number of golden files); 0 files is the only case --pending-golden-allowed
+    downgrades to a WARN. A broken set (missing manifest, deleted or renamed file) always fails.
+    """
+    ok, messages, _, total = golden.gate_ok(normalized, golden_dir)
     for message in messages:
         print(message)
-    return ok
+    return ok, total
 
 
 def gate_null_range(normalized: list[dict], spec: dict) -> bool:
@@ -170,13 +184,30 @@ def main() -> int:
         "1-schema": gate_schema(raw, spec),
         "2-volume": gate_volume(raw, args.previous_rows),
         "3-freshness": gate_freshness(raw, spec["gates"]["freshness_max_lag_days"]),
-        "4-golden": gate_golden(normalized, Path(args.golden_dir)),
         "5-null-range": gate_null_range(normalized, spec),
         "6-diff-budget": gate_diff_budget(normalized),
     }
+    golden_ok, golden_total = gate_golden(normalized, Path(args.golden_dir))
+    results["4-golden"] = golden_ok
+    results = {  # keep the printed gate order 1..6
+        name: results[name]
+        for name in (
+            "1-schema",
+            "2-volume",
+            "3-freshness",
+            "4-golden",
+            "5-null-range",
+            "6-diff-budget",
+        )
+    }
     failed = False
     for name, ok in results.items():
-        if not ok and name == "4-golden" and args.pending_golden_allowed:
+        if (
+            not ok
+            and name == "4-golden"
+            and args.pending_golden_allowed
+            and golden_total == 0
+        ):
             print(f"WARN {name} (pending, allowed by flag)")
             continue
         print(f"{'PASS' if ok else 'FAIL'} {name}")

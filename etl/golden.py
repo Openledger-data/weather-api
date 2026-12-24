@@ -3,22 +3,32 @@
 
 Format (the ONLY format; validate.py gate_golden and etl/tests/test_golden.py both use it):
   golden/<STATION>_<YYYY-MM-DD>.json = {"raw_row": {...}, "expected": {...normalized row...}}
-  golden/manifest.json = provenance of the capture (URL, fetch UTC time, payload sha256, run id).
+  golden/raw_lines/<STATION>_<YYYY-MM-DD>.csv = the exact source CSV lines for that date,
+      extracted by code from the fetched payload (sha256 and line count in the manifest).
+  golden/manifest.json = provenance (URL, fetch UTC time, payload sha256, run id, file list).
 Golden files are produced by `python etl/golden.py capture` from fetched bytes, never typed
 or hand-edited, and stay PENDING-OWNER-APPROVAL until the owner approves them.
 
-Time safety (the nightly fetch is a rolling window, end = yesterday UTC, start = end - 30 days):
-only golden entities that are present in the normalized output are compared; entities outside
-the window are skipped and counted. With the default fetch window this cannot happen: etl/fetch.py
-stretches the window back to the oldest golden date (see resolve_window there), so the golden set
-does not age out; GOLDEN_MIN_PRESENT stays as the guard against an empty or broken fetch. The gate passes when no present entity differs AND at least
-min(GOLDEN_MIN_PRESENT, number of golden files) entities are present. Both counts are printed.
+Gate 4 fails closed (gate_ok):
+  - no golden row files, a missing manifest, or a row-file set that differs from
+    manifest["files"] (deleted or renamed files) -> FAIL. Only validate.py's
+    --pending-golden-allowed flag (scaffold use) turns the empty-set case into a WARN line.
+  - a present entity that differs from its golden file -> FAIL.
+  - fewer than min(GOLDEN_MIN_PRESENT, total) golden entities inside the fetch window -> FAIL.
+
+Time safety: only golden entities inside the fetched window are compared; entities outside
+the window are skipped and counted. With the default fetch window this cannot happen:
+etl/fetch.py stretches the window back to the oldest golden date (see resolve_window there), so
+the golden set does not age out; GOLDEN_MIN_PRESENT stays as the guard against an empty or
+broken fetch.
 """
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import gzip
+import hashlib
 import json
 import re
 import sys
@@ -28,6 +38,7 @@ REPO = Path(__file__).resolve().parent.parent
 GOLDEN_DIR = REPO / "sources" / "noaa-ghcn" / "golden"
 ROW_FILE_RE = re.compile(r"^[A-Z0-9]{6,11}_\d{4}-\d{2}-\d{2}\.json$")
 MANIFEST = "manifest.json"
+RAW_LINES_DIR = "raw_lines"
 GOLDEN_MIN_PRESENT = 3
 
 
@@ -66,20 +77,51 @@ def compare(
 def gate_ok(
     normalized: list[dict], golden_dir: Path = GOLDEN_DIR
 ) -> tuple[bool, list[str], int, int]:
-    """Gate 4 verdict. Returns (ok, messages, present, total)."""
+    """Gate 4 verdict. Returns (ok, messages, present, total). Fails closed; see module docstring."""
     messages: list[str] = []
+    fatal: list[
+        str
+    ] = []  # problems with the golden set itself (independent of the data)
+    names = [p.name for p in row_files(golden_dir)]
+    total = len(names)
+    manifest_path = golden_dir / MANIFEST
+    manifest = None
+    if not manifest_path.exists():
+        fatal.append(f"  golden {MANIFEST} missing in {golden_dir}")
+    else:
+        manifest = json.loads(manifest_path.read_text())
+        listed = sorted(manifest.get("files") or [])
+        if listed != names:
+            fatal.append(
+                f"  golden file set differs from {MANIFEST}: directory {names} vs manifest {listed}"
+            )
+    if (
+        total == 0
+    ):  # only validate.py --pending-golden-allowed downgrades this to a WARN
+        messages.append("  golden files PENDING (owner must approve the first set)")
+        return False, fatal + messages, 0, 0
+    if manifest is None:
+        return False, fatal + messages, 0, total
     mismatches, present, total = compare(normalized, golden_dir)
     messages += [f"  golden mismatch: {name}" for name in mismatches]
-    if total == 0:
-        messages.append("  golden files PENDING (owner must approve the first set)")
     needed = min(GOLDEN_MIN_PRESENT, total)
     messages.append(f"  golden present={present}/{total} compared (minimum {needed})")
     if present < needed:
         messages.append(
             f"  too few golden entities inside the fetch window: {present} < {needed}"
         )
-    ok = not mismatches and present >= needed
-    return ok, messages, present, total
+    ok = not fatal and not mismatches and present >= needed
+    return ok, fatal + messages, present, total
+
+
+def raw_lines_for(payload: bytes, station: str, day: str) -> list[str]:
+    """The exact CSV lines of `station` for date `day` (YYYY-MM-DD), as in the payload."""
+    stamp = day.replace("-", "")
+    return [
+        line
+        for line in gzip.decompress(payload).decode("ascii").splitlines()
+        if line.startswith(f"{station},{stamp},")
+    ]
 
 
 def capture(
@@ -89,6 +131,7 @@ def capture(
     out_dir: Path,
     run_id: str | None,
     force: bool,
+    payload_path: Path | None = None,
 ) -> int:
     """Write one golden file per requested date plus manifest.json, from a real fetch's files."""
     from transform import normalize_row  # etl/ is sys.path[0] for the CLI
@@ -107,6 +150,17 @@ def capture(
             file=sys.stderr,
         )
         return 1
+    raw_lines: dict[str, dict] = {}
+    if payload_path is not None:
+        payload = payload_path.read_bytes()
+        if hashlib.sha256(payload).hexdigest() != meta["payload_sha256"]:
+            print(
+                "FAIL payload sha256 does not match meta.payload_sha256",
+                file=sys.stderr,
+            )
+            return 1
+        lines_dir = out_dir / RAW_LINES_DIR
+        lines_dir.mkdir(parents=True, exist_ok=True)
     out_dir.mkdir(parents=True, exist_ok=True)
     for p in existing:
         p.unlink()
@@ -117,6 +171,15 @@ def capture(
         case = {"raw_row": row, "expected": normalize_row(row)}
         (out_dir / name).write_text(json.dumps(case, indent=1, sort_keys=True) + "\n")
         names.append(name)
+        if payload_path is not None:
+            lines = raw_lines_for(payload, row["STATION"], d)
+            text = "".join(line + "\n" for line in lines)
+            (lines_dir / f"{row['STATION']}_{d}.csv").write_text(text)
+            raw_lines[names[-1]] = {
+                "file": f"{RAW_LINES_DIR}/{row['STATION']}_{d}.csv",
+                "lines": len(lines),
+                "sha256": hashlib.sha256(text.encode("ascii")).hexdigest(),
+            }
     manifest = {
         "approval": "PENDING-OWNER-APPROVAL",
         "source": "noaa-ghcn",
@@ -134,6 +197,7 @@ def capture(
         .replace("+00:00", "Z"),
         "window": [meta.get("window_start"), meta.get("window_end")],
         "files": names,
+        "raw_lines": raw_lines,
     }
     (out_dir / MANIFEST).write_text(
         json.dumps(manifest, indent=1, sort_keys=True) + "\n"
@@ -154,6 +218,11 @@ def main() -> int:
     cap.add_argument(
         "--meta", required=True, help="matching ghcn_bulk_*.meta.json from fetch.py"
     )
+    cap.add_argument(
+        "--payload",
+        default=None,
+        help="matching ghcn_bulk_*.csv.gz; stores raw CSV lines",
+    )
     cap.add_argument("--dates", required=True, help="comma-separated YYYY-MM-DD dates")
     cap.add_argument("--out", default=str(GOLDEN_DIR))
     cap.add_argument(
@@ -170,6 +239,7 @@ def main() -> int:
         Path(args.out),
         args.run_id,
         args.force,
+        Path(args.payload) if args.payload else None,
     )
 
 

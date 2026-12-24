@@ -19,6 +19,10 @@ endpoints:
   # Units measured 2026-12-24: Access API units=standard = integers in degrees F + inches as decimals
   # ("59", "0.16"); units=metric = deg C / mm as decimals ("15.0", "4.1"); bulk file integers = tenths
   # (deg C, mm) per the readme. Cross-check 2026-12-01..06: 18/18 values agree (standard converted).
+  # DEPRECATED - not used, kept for history only. The nightly ETL uses the bulk endpoint below.
+  # The Access API returns other units (standard: deg F + inches; metric: deg C + mm as decimals),
+  # is less fresh (newest DATE 2026-12-06 vs 2026-12-16 on 2026-12-24) and was not stable (503s,
+  # a 25 s timeout). Do not switch back without re-doing the units and freshness measurements.
   api:
     url: https://www.ncei.noaa.gov/access/search/data-access/daily-summary.json
     # Opened 2026-12-24: HTTP 200 from the VPS (a 404 was reported for the old support URL).
@@ -53,6 +57,9 @@ schema:
     TMAX: "-?\\d+"
     TMIN: "-?\\d+"
     PRCP: "\\d+"
+# QFLAG policy (decided 2026-12-24): a non-empty quality flag on TMAX, TMIN or PRCP means NOAA's own
+# quality check failed for that value. The serving column becomes null; the raw value and all
+# three flags stay in the row's attributes unchanged (etl/transform.py).
 normalized_columns:
   tmax_c: {min: -60.0, max: 60.0, max_null_ratio: 0.05}
   tmin_c: {min: -80.0, max: 50.0, max_null_ratio: 0.05}

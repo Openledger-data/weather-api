@@ -13,7 +13,7 @@ import fetch
 import pytest
 import yaml
 from golden import golden_dates
-from transform import normalize_row, transform
+from transform import RawRowError, normalize_row, transform
 
 REPO = Path(__file__).resolve().parents[2]
 FIXTURE = json.loads(
@@ -40,23 +40,115 @@ def test_nulls_stay_null_and_are_never_zero_filled():
     assert (row["tmax_c"], row["tmin_c"], row["prcp_mm"]) == (None, None, None)
 
 
-def test_access_api_shapes_are_not_mistaken_for_tenths():
-    """Documented guard: the Access API returns other units; such rows must fail the schema gate."""
-    std = {
+def test_fetch_view_rows_pass_all_gates():
+    """The real fetch JSON-view shape goes fetch -> transform -> every gate and passes."""
+    import validate
+
+    rows = transform(
+        FIXTURE["raw_rows"]
+    )  # the fetch JSON-view shape, through transform
+    assert validate.gate_schema(FIXTURE["raw_rows"], SPEC)
+    assert validate.gate_null_range(rows, SPEC)
+    assert validate.gate_diff_budget(rows)
+
+
+def test_flat_access_api_row_is_refused(tmp_path):
+    """Access-API-shaped rows (deg F / inches, no attributes) are rejected, never divided by 10."""
+    import subprocess
+    import sys
+
+    flat = {
         "STATION": "USW00094728",
         "DATE": "2026-12-04",
         "TMAX": "59",
         "TMIN": "48",
         "PRCP": "0.16",
     }
-    patterns = {
-        k: __import__("re").compile(v)
-        for k, v in SPEC["schema"]["raw_type_patterns"].items()
-    }
-    assert all(
-        patterns[k].fullmatch(std[k]) for k in ("STATION", "DATE", "TMAX", "TMIN")
+    with pytest.raises(RawRowError) as exc:
+        transform([flat])
+    assert "no 'attributes' key" in str(exc.value)
+    # through the installed CLI: non-zero exit, no output file written
+    raw = tmp_path / "raw.json"
+    raw.write_text(json.dumps([flat]))
+    out = tmp_path / "normalized.jsonl"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(REPO / "etl" / "transform.py"),
+            str(raw),
+            "--out",
+            str(out),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
     )
-    assert not patterns["PRCP"].fullmatch(std["PRCP"])
+    assert proc.returncode == 1 and "FAIL" in proc.stderr and "rejected" in proc.stderr
+    assert not out.exists()
+
+
+def test_quality_failed_values_are_served_as_null():
+    """QFLAG policy. SYNTHETIC row for this policy test only: the real fixture has no flagged day."""
+    raw = json.loads(json.dumps(FIXTURE["raw_rows"][0]))
+    raw["attributes"]["TMAX"].update({"qflag": "X", "value": "183"})
+    raw["TMAX"] = "183"
+    raw["attributes"]["PRCP"].update({"qflag": "S", "value": "500"})
+    raw["PRCP"] = "500"
+    before = json.dumps(raw["attributes"], sort_keys=True)
+    row = normalize_row(raw)
+    assert row["tmax_c"] is None and row["prcp_mm"] is None  # never served as a number
+    assert row["tmin_c"] is not None  # an unflagged column is untouched
+    assert (
+        json.dumps(row["attributes"], sort_keys=True) == before
+    )  # value + flags unchanged
+
+
+def test_freshness_ignores_days_without_core_values():
+    """A day with only SNOW (all of TMAX/TMIN/PRCP null) must not count as the newest date."""
+    import validate
+
+    def day(d, **core):
+        row = {
+            "STATION": "USW00094728",
+            "DATE": d,
+            "TMAX": None,
+            "TMIN": None,
+            "PRCP": None,
+        }
+        row.update(core)
+        return row
+
+    base = [
+        day("2026-12-10", TMAX="100"),
+        day("2026-12-14", TMIN="80"),
+        day("2026-12-16", PRCP="0"),
+    ]
+    snow_only = day("2026-12-20")
+    snow_only["attributes"] = {
+        "SNOW": {"value": "0", "mflag": "", "qflag": "", "sflag": "1"}
+    }
+    import datetime
+
+    today = datetime.date(2026, 12, 24)
+    assert not validate.gate_freshness(
+        base + [snow_only], 7, today
+    )  # newest 12-16, lag 8
+    assert validate.gate_freshness(base + [snow_only], 8, today)
+    assert not validate.gate_freshness([snow_only], 30, today)  # no core value at all
+    text = "".join(
+        f"USW00094728,{d.replace('-', '')},{el},{v},,,1,\n"
+        for d, el, v in (("20261214", "TMAX", "183"), ("20261220", "SNOW", "0"))
+    )
+    _, newest = fetch.build_view(
+        gzip.compress(text.encode()), "USW00094728", date(2026, 1, 1), date(2027, 1, 1)
+    )
+    assert newest == "2026-12-14"
+
+
+def test_station_patterns_are_identical():
+    """Pattern drift: the three copies of the station pattern must stay identical."""
+    assert fetch.STATION_PATTERN == SPEC["schema"]["station_id_pattern"]
+    assert fetch.STATION_PATTERN == SPEC["schema"]["raw_type_patterns"]["STATION"]
 
 
 def test_real_rows_pass_schema_patterns():

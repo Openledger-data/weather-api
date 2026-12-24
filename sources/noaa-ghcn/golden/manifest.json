@@ -1,7 +1,7 @@
 {
  "approval": "PENDING-OWNER-APPROVAL",
  "endpoint": "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/USW00094728.csv.gz",
- "fetched_utc": "2026-12-24T16:47:00Z",
+ "fetched_utc": "2026-12-24T17:13:45Z",
  "files": [
   "USW00094728_2026-12-06.json",
   "USW00094728_2026-12-10.json",
@@ -10,11 +10,38 @@
   "USW00094728_2026-12-16.json"
  ],
  "generated_by": "python etl/golden.py capture (from fetched bytes; never hand-edited)",
- "generated_utc": "2026-12-24T16:49:19Z",
+ "generated_utc": "2026-12-24T17:13:50Z",
  "http_last_modified": "Tue, 22 Dec 2026 00:32:21 GMT",
  "payload_bytes": 1822010,
  "payload_file": "ghcn_bulk_USW00094728_2026-11-23_2026-12-23.csv.gz",
  "payload_sha256": "410206b5c0e612dfd43665aee8211e0cac62b139d9d5badbd050e9d078444be1",
+ "raw_lines": {
+  "USW00094728_2026-12-06.json": {
+   "file": "raw_lines/USW00094728_2026-12-06.csv",
+   "lines": 11,
+   "sha256": "ba29d96a379a3ab81d4dbc052ef460229efcf49dca684b1a55971e702a80d4e3"
+  },
+  "USW00094728_2026-12-10.json": {
+   "file": "raw_lines/USW00094728_2026-12-10.csv",
+   "lines": 5,
+   "sha256": "f135afac0c45b958ae6af3137913cefb64abe0767b4ebbece74e069ad7e8e4fc"
+  },
+  "USW00094728_2026-12-14.json": {
+   "file": "raw_lines/USW00094728_2026-12-14.csv",
+   "lines": 7,
+   "sha256": "d15b1b248aeaab1df4931037d96a92b34b2bb044841bfb3926e5fe90e46714c2"
+  },
+  "USW00094728_2026-12-15.json": {
+   "file": "raw_lines/USW00094728_2026-12-15.csv",
+   "lines": 6,
+   "sha256": "5cdc8e0ad8e4394e92099e28fe62c341e04b1b4e0ba7f4df878b5efba7dd5640"
+  },
+  "USW00094728_2026-12-16.json": {
+   "file": "raw_lines/USW00094728_2026-12-16.csv",
+   "lines": 11,
+   "sha256": "3a65e6381e1b9adf0903bd0cc499a7622d6eefb9331e9d5d0f13f0d5f9831fc6"
+  }
+ },
  "run_id": null,
  "source": "noaa-ghcn",
  "window": [

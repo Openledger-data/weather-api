@@ -26,8 +26,10 @@ import argparse
 import csv
 import gzip
 import hashlib
+import http.client
 import io
 import json
+import os
 import re
 import sys
 import time
@@ -80,45 +82,86 @@ def _request(url: str, etag: str | None) -> tuple[int, bytes, dict]:
         return exc.code, exc.read(), dict(exc.headers)
 
 
+RETRYABLE_ERRORS = (
+    urllib.error.URLError,  # network failure before any HTTP status
+    TimeoutError,
+    http.client.IncompleteRead,  # truncated body
+    ConnectionResetError,
+    gzip.BadGzipFile,  # truncated or corrupt payload
+    EOFError,
+)
+
+
+def _write_atomic(path: Path, text: str) -> None:
+    """Write via a temp file in the same directory + os.replace (readers never see a half file)."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text)
+    os.replace(tmp, path)
+
+
 def download(
-    url: str, cache_path: Path, min_interval: float = MIN_INTERVAL_S
+    url: str,
+    cache_path: Path,
+    min_interval: float = MIN_INTERVAL_S,
+    request=None,
+    sleep=None,
 ) -> tuple[bytes, dict]:
-    """GET the station file with ETag cache and retries. Returns (payload bytes, response headers)."""
+    """GET the station file with ETag cache and retries. Returns (payload bytes, response headers).
+
+    Retryable (fails closed after MAX_RETRIES + 1 attempts): network errors, a truncated body,
+    ConnectionResetError, HTTP 5xx/0, and a payload that does not decompress as gzip.
+    403/429 stop the source at once (exit code 2, no further request). `sleep` and `request`
+    are injected so tests never wait the real backoff (None = the real ones).
+    """
+    request = request or _request
+    sleep = sleep or time.sleep
     cached = json.loads(cache_path.read_text()) if cache_path.exists() else {}
     last = 0.0
     for attempt in range(MAX_RETRIES + 1):
-        time.sleep(max(0.0, min_interval - (time.monotonic() - last)))
+        sleep(max(0.0, min_interval - (time.monotonic() - last)))
         last = time.monotonic()
         headers: dict = {}
+        retry_reason = None
         try:
-            status, body, headers = _request(url, cached.get("etag"))
-        except (urllib.error.URLError, TimeoutError) as exc:
+            status, body, headers = request(url, cached.get("etag"))
+        except RETRYABLE_ERRORS as exc:
             print(f"WARN network error: {exc}", file=sys.stderr)
-            status, body = 0, b""
+            status, body, retry_reason = 0, b"", "network error"
         print(f"HTTP {status} {url}")
         if status == 200:
-            gzip.decompress(body)  # integrity check before anything is written
-            CACHE_DIR.mkdir(parents=True, exist_ok=True)
-            cache_path.write_text(
-                json.dumps({"etag": headers.get("ETag"), "body": body.hex()})
-            )
-            return body, headers
-        if status == 304 and cached.get("body"):
-            body = bytes.fromhex(cached["body"])
-            headers.setdefault("ETag", cached.get("etag"))
-            return body, headers
-        if status in (403, 429):
+            try:
+                gzip.decompress(body)  # integrity check before anything is written
+            except RETRYABLE_ERRORS as exc:
+                retry_reason = f"payload is not a complete gzip stream ({exc!r})"
+            else:
+                CACHE_DIR.mkdir(parents=True, exist_ok=True)
+                _write_atomic(
+                    cache_path,
+                    json.dumps({"etag": headers.get("ETag"), "body": body.hex()}),
+                )
+                return body, headers
+        elif status == 304:
+            if cached.get("body"):
+                headers.setdefault("ETag", cached.get("etag"))
+                return bytes.fromhex(cached["body"]), headers
+            # nothing cached behind this ETag: drop it instead of sending it again
+            cached, retry_reason = {}, "304 without a cached body"
+        elif status in (403, 429):
             print(
                 f"ERROR source returned {status}; stopping this source (plan §2.3 rule 6)",
                 file=sys.stderr,
             )
             raise SystemExit(2)
+        elif status != 0:
+            retry_reason = f"status={status}"
+        if retry_reason is None:
+            retry_reason = f"status={status}"
         if attempt < MAX_RETRIES:
             print(
-                f"WARN status={status}; retrying in {BACKOFF_S[attempt]}s",
+                f"WARN {retry_reason}; retrying in {BACKOFF_S[attempt]}s",
                 file=sys.stderr,
             )
-            time.sleep(BACKOFF_S[attempt])
+            sleep(BACKOFF_S[attempt])
     raise SystemExit(f"fetch failed after {MAX_RETRIES + 1} attempts: {url}")
 
 
@@ -147,20 +190,32 @@ def parse_lines(text: str) -> dict[tuple[str, str], dict]:
     return rows
 
 
+def core_defaults(row: dict) -> dict:
+    """Make sure TMAX/TMIN/PRCP keys exist (None when the element is absent for that date)."""
+    for col in CORE:
+        row.setdefault(col, None)
+    return row
+
+
 def build_view(
     payload: bytes, station: str, start: date, end: date
 ) -> tuple[list[dict], str]:
-    """Rows of `station` inside [start, end] as JSON-ready dicts; also returns newest date in the file."""
+    """Rows of `station` inside [start, end] as JSON-ready dicts.
+
+    Also returns the newest DATE of `station` that has at least one non-null TMAX/TMIN/PRCP
+    (the freshness input: a day with only other elements does not count as fresh).
+    """
     rows = parse_lines(gzip.decompress(payload).decode("ascii"))
     newest = ""
     out = []
     for (st, ds), row in rows.items():
-        newest = max(newest, ds)
-        if st != station or not (start.isoformat() <= ds <= end.isoformat()):
+        if st != station:
             continue
-        for col in CORE:
-            row.setdefault(col, None)
-        out.append(row)
+        core_defaults(row)
+        if any(row[col] is not None for col in CORE):
+            newest = max(newest, ds)
+        if start.isoformat() <= ds <= end.isoformat():
+            out.append(row)
     out.sort(key=lambda r: r["DATE"])
     return out, newest
 

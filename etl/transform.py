@@ -6,12 +6,19 @@ tenths: TMAX/TMIN in tenths of deg C, PRCP in tenths of mm (GHCN-Daily readme, s
 so dividing by 10 gives deg C and mm. Measured 2026-12-24 (USW00094728, 2026-12-01..06,
 18/18 values agree with the bulk file): Access API units=standard returns integers in degrees
 F plus inches as decimal strings ("59", "0.16"); units=metric returns deg C / mm as decimal
-strings ("15.0", "4.1"). Neither API shape is accepted by this schema: it would be scaled 10x
-too small. Real sample rows: etl/tests/fixtures/real_sample_rows.json.
+strings ("15.0", "4.1"). A row without an "attributes" key (for example a flat Access API row)
+is REJECTED with RawRowError: dividing such a row by 10 would give a wrong number that is
+silent and inside the gate-5 ranges. Real sample rows: etl/tests/fixtures/real_sample_rows.json.
 
-Nulls (missing values) are preserved as null; nothing is ever zero-filled. Source flags and
-other elements are kept under `attributes` unchanged; labelling them in the public API is a
-separate milestone (M1-attribution).
+Nulls (missing values) are preserved as null; nothing is ever zero-filled.
+
+QFLAG policy (decided 2026-12-24): a non-empty quality flag (qflag) on TMAX, TMIN or PRCP means
+NOAA's own quality check failed for that value. The serving column (tmax_c / tmin_c / prcp_mm)
+then becomes null; the raw value and all three flags stay in attributes unchanged. A
+quality-failed value is never served as a normal number.
+
+Source flags and other elements are kept under `attributes` unchanged; labelling them in the
+public API is a separate milestone (M1-attribution).
 """
 
 from __future__ import annotations
@@ -31,6 +38,10 @@ MISSING = "-9999"  # GHCN-Daily missing-value code (readme §III)
 SCALE = {"tmax_c": ("TMAX", 10.0), "tmin_c": ("TMIN", 10.0), "prcp_mm": ("PRCP", 10.0)}
 
 
+class RawRowError(ValueError):
+    """A raw row that must not be normalized (unknown shape or units)."""
+
+
 def to_float(value) -> float | None:
     """Return a float or None. Empty strings, 'null' and non-numerics become None."""
     if value is None:
@@ -48,14 +59,24 @@ def to_float(value) -> float | None:
 
 
 def normalize_row(raw: dict) -> dict:
-    """Convert one raw row (tenths) to the serving schema."""
+    """Convert one raw row (tenths, with source flags under "attributes") to the serving schema.
+
+    Raises RawRowError when the row has no "attributes" key: only the fetch.py JSON-view shape
+    is accepted, because any other shape may carry other units (fail closed).
+    """
+    attributes = raw.get("attributes")
+    if not isinstance(attributes, dict):
+        raise RawRowError(
+            f"raw row {raw.get('STATION')} {raw.get('DATE')} rejected: no 'attributes' key "
+            "(only the etl/fetch.py JSON-view shape, values in tenths, is accepted)"
+        )
     out = {"station_id": raw.get("STATION"), "date": raw.get("DATE")}
     for col, (raw_col, divisor) in SCALE.items():
         value = to_float(raw.get(raw_col))
-        out[col] = None if value is None else round(value / divisor, 1)
-    attributes = raw.get("attributes")
-    if attributes is None:  # flat rows (legacy Access API shape): every non-core column
-        attributes = {k: v for k, v in raw.items() if k not in CORE}
+        quality_failed = bool(attributes.get(raw_col, {}).get("qflag"))
+        out[col] = (
+            None if value is None or quality_failed else round(value / divisor, 1)
+        )
     out["attributes"] = {k: v for k, v in attributes.items() if v not in ("", None)}
     return out
 
@@ -69,6 +90,7 @@ def show(path: Path) -> str:
 
 
 def transform(rows: list[dict]) -> list[dict]:
+    """Normalize and sort rows. Raises RawRowError on the first rejected row."""
     out = [normalize_row(r) for r in rows]
     out.sort(key=lambda r: (r["station_id"] or "", r["date"] or ""))
     return out
@@ -97,7 +119,11 @@ def main() -> int:
             return 1
         raw_path = candidates[-1]
     rows = json.loads(raw_path.read_text())
-    normalized = transform(rows)
+    try:
+        normalized = transform(rows)
+    except RawRowError as exc:
+        print(f"FAIL {exc}", file=sys.stderr)
+        return 1
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
