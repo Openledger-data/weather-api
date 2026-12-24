@@ -11,7 +11,8 @@ Stdlib only. Honors the source rate limit (<=1 req/s), retries with backoff, and
 conditionally via ETag. Stops immediately on repeated 403/429 (plan §2.3 rule 6).
 Scope: U.S. stations only (IDs beginning with US) until NCEI confirms otherwise in writing.
 
-Outputs per run (start/end are the rolling window, end = yesterday UTC, start = end - 30 days):
+Outputs per run (start/end are the window: end = yesterday UTC; start = min(end - 30 days, oldest golden
+date - 1 day) unless --start is given, so the default window always contains every golden date):
   data/raw/ghcn_bulk_<ID>_<start>_<end>.csv.gz         byte-faithful copy of the source payload
   data/raw/ghcn_bulk_<ID>_<start>_<end>.csv.gz.sha256  its sha256
   data/raw/ghcn_bulk_<ID>_<start>_<end>.meta.json      URL, fetch UTC time, HTTP headers, sha256
@@ -34,6 +35,8 @@ import urllib.error
 import urllib.request
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+
+import golden
 
 USER_AGENT = "claritysources-weather-api/0.1 (+https://claritysources.com; data@claritysources.com)"
 BULK_URL = "https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_station/{station}.csv.gz"
@@ -162,12 +165,36 @@ def build_view(
     return out, newest
 
 
+def resolve_window(
+    end: date, start: date | None, golden_dir: Path = golden.GOLDEN_DIR
+) -> date:
+    """Return the window start.
+
+    Explicit --start: used as given. Default: end - 30 days, stretched back to
+    oldest golden date - 1 day when that is earlier, so the default window always contains every
+    golden date and gate 4 never fails only because the golden set aged out. The bulk file is
+    downloaded whole anyway, so the wider window costs nothing. With no golden files: end - 30 days.
+    """
+    default = end - timedelta(days=30)
+    if start is not None:
+        return start
+    dates = golden.golden_dates(golden_dir)
+    return (
+        min(default, date.fromisoformat(dates[0]) - timedelta(days=1))
+        if dates
+        else default
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--station", default="USW00094728")
-    parser.add_argument("--start", help="YYYY-MM-DD (default: end - 30 days)")
+    parser.add_argument(
+        "--start",
+        help="YYYY-MM-DD (default: min(end - 30 days, oldest golden date - 1 day))",
+    )
     parser.add_argument("--end", help="YYYY-MM-DD (default: yesterday UTC)")
     args = parser.parse_args()
 
@@ -177,7 +204,7 @@ def main() -> int:
         if args.end
         else datetime.now(UTC).date() - timedelta(days=1)
     )
-    start = date.fromisoformat(args.start) if args.start else end - timedelta(days=30)
+    start = resolve_window(end, date.fromisoformat(args.start) if args.start else None)
     url = build_url(station)
     fetched = datetime.now(UTC).replace(microsecond=0)
     payload, headers = download(url, CACHE_DIR / f"bulk_{station}.json")
@@ -208,7 +235,8 @@ def main() -> int:
     view = RAW_DIR / f"ghcn_daily_{station}_{start}_{end}.json"
     view.write_text(json.dumps(rows, indent=1))
     print(
-        f"OK wrote {len(rows)} rows -> data/raw/{view.name} (newest date in file {newest or 'none'})"
+        f"OK wrote {len(rows)} rows -> data/raw/{view.name} "
+        f"(window {start}..{end}, newest date in file {newest or 'none'})"
     )
     return 0
 

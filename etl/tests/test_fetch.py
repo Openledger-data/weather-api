@@ -6,12 +6,13 @@ payload sha256). Rows come from the NCEI bulk station file: integers in tenths.
 
 import gzip
 import json
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import fetch
 import pytest
 import yaml
+from golden import golden_dates
 from transform import normalize_row, transform
 
 REPO = Path(__file__).resolve().parents[2]
@@ -85,6 +86,44 @@ def test_us_station_accepted_and_pattern_matches_spec():
     assert fetch.build_url("USW00094728") == SPEC["endpoints"]["bulk"][
         "station_file"
     ].format(station="USW00094728")
+
+
+@pytest.mark.parametrize(
+    ("today", "expected_start"),
+    [
+        (
+            date(2026, 12, 24),
+            "2026-11-23",
+        ),  # 30-day window already covers the golden dates
+        (
+            date(2027, 1, 20),
+            "2026-12-05",
+        ),  # golden dates aged out of 30 days: stretched back
+        (date(2027, 6, 1), "2026-12-05"),
+    ],
+)
+def test_default_window_always_contains_every_golden_date(today, expected_start):
+    """The golden set must not expire: a late 'today' still fetches the oldest golden date."""
+    end = today - timedelta(days=1)  # yesterday UTC, as in fetch.main
+    start = fetch.resolve_window(end, None)
+    assert start.isoformat() == expected_start
+    assert all(start <= date.fromisoformat(d) <= end for d in golden_dates())
+
+
+def test_explicit_start_is_respected():
+    end = date(2027, 1, 20)
+    assert fetch.resolve_window(end, date(2026, 12, 21)) == date(
+        2026, 12, 21
+    )  # not stretched
+
+
+def test_no_golden_files_falls_back_to_30_days(tmp_path):
+    assert not list(tmp_path.iterdir())
+    end = date(2027, 1, 20)
+    assert fetch.resolve_window(end, None, tmp_path) == end - timedelta(days=30)
+    assert fetch.resolve_window(end, None) < end - timedelta(
+        days=30
+    )  # the real set is older
 
 
 def test_parse_lines_and_window():

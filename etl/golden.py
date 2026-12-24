@@ -9,7 +9,9 @@ or hand-edited, and stay PENDING-OWNER-APPROVAL until the owner approves them.
 
 Time safety (the nightly fetch is a rolling window, end = yesterday UTC, start = end - 30 days):
 only golden entities that are present in the normalized output are compared; entities outside
-the window are skipped and counted. The gate passes when no present entity differs AND at least
+the window are skipped and counted. With the default fetch window this cannot happen: etl/fetch.py
+stretches the window back to the oldest golden date (see resolve_window there), so the golden set
+does not age out; GOLDEN_MIN_PRESENT stays as the guard against an empty or broken fetch. The gate passes when no present entity differs AND at least
 min(GOLDEN_MIN_PRESENT, number of golden files) entities are present. Both counts are printed.
 """
 
@@ -31,6 +33,11 @@ GOLDEN_MIN_PRESENT = 3
 
 def row_files(golden_dir: Path = GOLDEN_DIR) -> list[Path]:
     return sorted(p for p in golden_dir.glob("*.json") if ROW_FILE_RE.match(p.name))
+
+
+def golden_dates(golden_dir: Path = GOLDEN_DIR) -> list[str]:
+    """Golden dates (YYYY-MM-DD) sorted ascending, read from the row file names (the source of truth)."""
+    return [p.stem.split("_", 1)[1] for p in row_files(golden_dir)]
 
 
 def load_golden(golden_dir: Path = GOLDEN_DIR) -> list[tuple[str, dict]]:

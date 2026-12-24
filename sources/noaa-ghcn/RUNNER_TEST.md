@@ -22,10 +22,10 @@ PASS 6-diff-budget
 
 The same six lines were produced on the build host the same day (fetch 16:47:00Z, payload sha256
 in `golden/manifest.json`). The golden files are captured but still **PENDING-OWNER-APPROVAL**; the
-nightly schedule stays off and nothing is merged until the owner approves them. Their dates
-(2026-12-06 to 2026-12-16) leave the 31-day rolling window from about 2027-01-17; gate 4 then skips
-the missing entities and fails once fewer than 3 are inside the window, so the set must be
-recaptured (by `etl/golden.py capture`) and re-approved before then.
+nightly schedule stays off and nothing is merged until the owner approves them. The set does not age
+out: the default fetch window is min(end - 30 days, oldest golden date - 1 day), so it always contains
+every golden date (the bulk file is downloaded whole anyway). `GOLDEN_MIN_PRESENT` stays as the guard
+against an empty or broken fetch.
 
 ## Earlier: Access API (2026-12-23)
 
