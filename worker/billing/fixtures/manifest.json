@@ -1,0 +1,102 @@
+{
+  "recorded_utc": "2026-12-24",
+  "note": "Example payloads copied verbatim from the fenced JSON block of each Paddle documentation page (markdown sibling). Unmodified: they are Paddle sample data, not our account.",
+  "fixtures": [
+    {
+      "file": "subscription-activated.json",
+      "event_type": "subscription.activated",
+      "source_url": "https://developer.paddle.com/webhooks/subscriptions/subscription-activated.md",
+      "fetched": "2026-12-24",
+      "sha256": "b1533e81829d26a363843bea5feb00a841766f4277c6c48a64aa44e1484f5408",
+      "bytes": 5500
+    },
+    {
+      "file": "subscription-created.json",
+      "event_type": "subscription.created",
+      "source_url": "https://developer.paddle.com/webhooks/subscriptions/subscription-created.md",
+      "fetched": "2026-12-24",
+      "sha256": "ca032fcb4e679cbe42f6ece4b99bc4c9f2b8e08ec10e6abbbedc9932524eee7a",
+      "bytes": 5554
+    },
+    {
+      "file": "subscription-updated.json",
+      "event_type": "subscription.updated",
+      "source_url": "https://developer.paddle.com/webhooks/subscriptions/subscription-updated.md",
+      "fetched": "2026-12-24",
+      "sha256": "517d23de7d681530f5352f1299073819f5c31c825fe6cef3ca994509954d5aab",
+      "bytes": 7764
+    },
+    {
+      "file": "subscription-canceled.json",
+      "event_type": "subscription.canceled",
+      "source_url": "https://developer.paddle.com/webhooks/subscriptions/subscription-canceled.md",
+      "fetched": "2026-12-24",
+      "sha256": "fbbbc4e1a86b719502dc608611f24778aa155c561e1c3520998b953ea691ebb2",
+      "bytes": 7182
+    },
+    {
+      "file": "subscription-past-due.json",
+      "event_type": "subscription.past_due",
+      "source_url": "https://developer.paddle.com/webhooks/subscriptions/subscription-past-due.md",
+      "fetched": "2026-12-24",
+      "sha256": "442c17c1b272cbc73dd01eb739d34a61c1c26f33300cfb3f3e85ae4ab4d5ad3a",
+      "bytes": 5510
+    },
+    {
+      "file": "subscription-paused.json",
+      "event_type": "subscription.paused",
+      "source_url": "https://developer.paddle.com/webhooks/subscriptions/subscription-paused.md",
+      "fetched": "2026-12-24",
+      "sha256": "8ebd84de64bb0aff5053557ec6a7d13104035b8f6b4bd30222286c1246406b80",
+      "bytes": 5339
+    },
+    {
+      "file": "subscription-resumed.json",
+      "event_type": "subscription.resumed",
+      "source_url": "https://developer.paddle.com/webhooks/subscriptions/subscription-resumed.md",
+      "fetched": "2026-12-24",
+      "sha256": "4db395eb4718b415c48cfe644f9345f42c9ba94bac7a32c984d59f71385bc20a",
+      "bytes": 5467
+    },
+    {
+      "file": "subscription-trialing.json",
+      "event_type": "subscription.trialing",
+      "source_url": "https://developer.paddle.com/webhooks/subscriptions/subscription-trialing.md",
+      "fetched": "2026-12-24",
+      "sha256": "8be9960a59d8ff6aca9a2efe7f7c1f7f9b883226f11dc96b4bd24124b50d1089",
+      "bytes": 4212
+    },
+    {
+      "file": "adjustment-created.json",
+      "event_type": "adjustment.created",
+      "source_url": "https://developer.paddle.com/webhooks/adjustments/adjustment-created.md",
+      "fetched": "2026-12-24",
+      "sha256": "2bf7c8af177a7b0a7b7d2ebf69f7e6f2d85d03c358ee60197682f0806a517a88",
+      "bytes": 1504
+    },
+    {
+      "file": "adjustment-updated.json",
+      "event_type": "adjustment.updated",
+      "source_url": "https://developer.paddle.com/webhooks/adjustments/adjustment-updated.md",
+      "fetched": "2026-12-24",
+      "sha256": "c90b52088a2561268687c7b395e5d2bbb59a185b51bf8afc45f6f07c24727b15",
+      "bytes": 1504
+    },
+    {
+      "file": "transaction-completed.json",
+      "event_type": "transaction.completed",
+      "source_url": "https://developer.paddle.com/webhooks/transactions/transaction-completed.md",
+      "fetched": "2026-12-24",
+      "sha256": "a479dd5f13ddf47386dc40bb8a6c11a5f6a8ffb08b0396251bf4ece32d635787",
+      "bytes": 11112
+    },
+    {
+      "file": "customer-updated.json",
+      "event_type": "customer.updated",
+      "source_url": "https://developer.paddle.com/webhooks/customers/customer-updated.md",
+      "fetched": "2026-12-24",
+      "sha256": "9eff75913375e8a33099fbfd8feb34ab74608f6e8c6923563a1daa2e4b9c2aa5",
+      "bytes": 535
+    }
+  ]
+}
